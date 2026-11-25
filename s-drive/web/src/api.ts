@@ -102,6 +102,7 @@ export const api = {
 	events: (filters: Record<string, string | number | undefined> = {}) =>
 		request<{ events: SecurityEvent[]; nextBefore: number | null }>('GET', `/api/admin/events${qs(filters)}`),
 	system: () => request<SystemInfo>('GET', '/api/admin/system'),
+	resources: () => request<ServerResources>('GET', '/api/admin/resources'),
 	storage: () => request<StorageInfo>('GET', '/api/admin/storage'),
 	myStorage: () => request<{ used: number; quota: number | null }>('GET', '/api/me/storage'),
 	shares: (filters: Record<string, string> = {}) => request<{ shares: Share[] }>('GET', `/api/admin/shares${qs(filters)}`),
@@ -179,6 +180,15 @@ export type SecurityEvent = {
 	meta: Record<string, unknown>
 	user: { id: string; username: string | null; displayName: string | null } | null
 	actor: { id: string; username: string; displayName: string } | null
+}
+
+export type ServerResources = {
+	disk: { total: number; free: number; used: number; path: string } | null
+	sdrive: { files: number; database: number }
+	memory: { total: number; available: number; used: number; swapTotal: number; swapFree: number }
+	cpu: { cores: number; model: string; load: number[] }
+	host: { platform: string; uptimeSeconds: number }
+	measuredAt: string
 }
 
 export type SystemInfo = {

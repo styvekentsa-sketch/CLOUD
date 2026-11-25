@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import os from 'node:os'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -13,6 +14,23 @@ const periodQuery = z.object({ days: z.coerce.number().int().refine((d) => [7, 3
 
 /** Variation en % entre deux périodes (null si la période précédente est vide). */
 const delta = (cur: number, prev: number) => (prev === 0 ? null : Math.round(((cur - prev) / prev) * 100))
+
+/** Mémoire vive de l'hôte : « disponible » = MemAvailable (cache récupérable compris), comme `free -h`. */
+function readMemory(): { total: number; available: number; used: number; swapTotal: number; swapFree: number } {
+	const total = os.totalmem()
+	let available = os.freemem()
+	let swapTotal = 0
+	let swapFree = 0
+	try {
+		const info = Object.fromEntries(readFileSync('/proc/meminfo', 'utf8').split('\n')
+			.map((l) => l.match(/^(\w+):\s+(\d+)\s*kB/)).filter((m) => m !== null)
+			.map((m) => [m[1], Number(m[2]) * 1024]))
+		available = info.MemAvailable ?? available
+		swapTotal = info.SwapTotal ?? 0
+		swapFree = info.SwapFree ?? 0
+	} catch { /* hors Linux : valeurs de node:os */ }
+	return { total, available, used: Math.max(0, total - available), swapTotal, swapFree }
+}
 
 export async function insightsRoutes(app: FastifyInstance): Promise<void> {
 	app.addHook('preHandler', requireAdmin)
@@ -219,6 +237,24 @@ export async function insightsRoutes(app: FastifyInstance): Promise<void> {
 				used: Number(u.storage_used),
 				quota: u.storage_quota === null ? null : Number(u.storage_quota),
 			})),
+		}
+	})
+
+	// Ressources du serveur (VPS) : disque, mémoire vive, processeur.
+	// Les conteneurs partagent le noyau de l'hôte : statfs et /proc/meminfo donnent les chiffres du VPS.
+	app.get('/api/admin/resources', async () => {
+		const [files, db] = await Promise.all([
+			pool.query('SELECT coalesce(sum(storage_used), 0)::bigint AS used FROM users'),
+			pool.query('SELECT pg_database_size(current_database())::bigint AS size'),
+		])
+		const cpus = os.cpus()
+		return {
+			disk: diskUsage(),
+			sdrive: { files: Number(files.rows[0].used), database: Number(db.rows[0].size) },
+			memory: readMemory(),
+			cpu: { cores: cpus.length, model: cpus[0]?.model?.trim() ?? '', load: os.loadavg() },
+			host: { platform: `${os.type()} ${os.release()}`, uptimeSeconds: Math.round(os.uptime()) },
+			measuredAt: new Date().toISOString(),
 		}
 	})
 

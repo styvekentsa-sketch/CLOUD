@@ -1119,3 +1119,11 @@
 
 /* Barre de stockage dans le profil : piste contrastée sur le fond gris de la carte */
 .profile-fact .sbar-track { background: var(--bg-main); }
+
+/* Serveur VPS : ressources restantes */
+.res-card { display: flex; flex-direction: column; gap: 12px; }
+.res-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.res-head h2 { margin: 0; }
+.res-free { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.res-free strong { font-size: 28px; font-weight: 650; line-height: 1.1; }
+.res-kv { margin-top: 4px; }
