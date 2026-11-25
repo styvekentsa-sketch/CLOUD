@@ -3,5 +3,5 @@ node_modules/
 dist/
 *.log
 *.tsbuildinfo
-storage/
-storage-*/
+/storage/
+/storage-*/
