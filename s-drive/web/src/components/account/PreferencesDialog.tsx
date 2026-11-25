@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api'
 import { applyPrefs, withDefaults, type PersonalPrefs } from '../../prefs'
 import { IconKey } from '../Icons'
 import { Dialog, Segmented, useToast } from '../ui'
+import { InstallApp } from './InstallApp'
 import { PasswordForm } from './ProfileDialog'
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -86,6 +87,8 @@ export function PreferencesDialog({ open, onClose }: { open: boolean; onClose: (
 						</div>
 						{changingPw && <PasswordForm onDone={() => setChangingPw(false)} />}
 					</section>
+
+					<InstallApp />
 
 					<section>
 						<h3>Apparence</h3>

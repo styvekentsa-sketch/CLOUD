@@ -1127,3 +1127,8 @@
 .res-free { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .res-free strong { font-size: 28px; font-weight: 650; line-height: 1.1; }
 .res-kv { margin-top: 4px; }
+
+/* Paramètres personnels : installation de l'application */
+.install-help { margin-top: 12px; }
+.install-help p { margin: 0 0 8px; }
+.install-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }

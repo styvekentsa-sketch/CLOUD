@@ -17,9 +17,11 @@ import { Settings } from './pages/admin/Settings'
 import './styles.css'
 import './admin.css'
 import { applyPrefs, localPrefs } from './prefs'
+import { initInstall } from './install'
 
 // Thème et affichage appliqués avant le premier rendu (pas de « flash » de thème)
 applyPrefs(localPrefs())
+initInstall()
 
 /** Redessine les pages quand les paramètres personnels changent (format des dates…). */
 function PrefsRefresher({ children }: { children: () => ReactNode }) {
