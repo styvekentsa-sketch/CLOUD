@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../../api'
 import { applyPrefs, withDefaults, type PersonalPrefs } from '../../prefs'
+import { IconKey } from '../Icons'
 import { Dialog, Segmented, useToast } from '../ui'
+import { PasswordForm } from './ProfileDialog'
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
 	return (
@@ -24,9 +26,10 @@ export function PreferencesDialog({ open, onClose }: { open: boolean; onClose: (
 	const [saved, setSaved] = useState<PersonalPrefs | null>(null)
 	const [draft, setDraft] = useState<PersonalPrefs | null>(null)
 	const [busy, setBusy] = useState(false)
+	const [changingPw, setChangingPw] = useState(false)
 
 	useEffect(() => {
-		if (!open) return
+		if (!open) { setChangingPw(false); return }
 		api.preferences()
 			.then(({ preferences }) => {
 				const p = withDefaults(preferences)
@@ -71,6 +74,19 @@ export function PreferencesDialog({ open, onClose }: { open: boolean; onClose: (
 			</>}>
 			{!draft ? <p className="muted">Chargement…</p> : (
 				<div className="prefs">
+					<section className="profile-security">
+						<div className="profile-security-head">
+							<div>
+								<h3><IconKey size={18} /> Sécurité — mot de passe</h3>
+								<p className="muted">Modifiez le mot de passe de votre compte. Choisissez-le long et unique.</p>
+							</div>
+							{!changingPw && (
+								<button type="button" className="btn btn-secondary" onClick={() => setChangingPw(true)}>Changer le mot de passe</button>
+							)}
+						</div>
+						{changingPw && <PasswordForm onDone={() => setChangingPw(false)} />}
+					</section>
+
 					<section>
 						<h3>Apparence</h3>
 						<div className="pref-row">

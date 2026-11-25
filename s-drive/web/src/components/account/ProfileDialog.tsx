@@ -20,7 +20,7 @@ function strength(pw: string, min: number): { score: number; label: string } {
 	return s <= 2 ? { score: 2, label: 'Moyen' } : s <= 3 ? { score: 3, label: 'Bon' } : { score: 4, label: 'Très bon' }
 }
 
-function PasswordForm({ onDone }: { onDone: () => void }) {
+export function PasswordForm({ onDone }: { onDone: () => void }) {
 	const { config } = useAuth()
 	const toast = useToast()
 	const min = config?.passwordMinLength ?? 12
