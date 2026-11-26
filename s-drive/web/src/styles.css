@@ -584,3 +584,11 @@ button.crumb:hover { background: var(--bg-hover); }
 	.files-table--rows .num:not(:last-of-type), .files-table .col-extra { display: none; }
 	.files-table--rows td { padding: 0 12px; }
 }
+nav.files-breadcrumb { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 700px) {
+	nav.files-breadcrumb:has(.crumb-sep) .crumb--root span { display: none; }
+	.crumb { max-width: 160px; }
+	.btn-like { padding: 0 10px; }
+	.btn-like .btn-label { display: none; }
+	.files-toolbar { gap: 6px; }
+}

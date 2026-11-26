@@ -556,7 +556,7 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 				<div className="files-toolbar">
 					{mode === 'folder' ? (
 						<nav className="files-breadcrumb" aria-label="Emplacement">
-							<button type="button" className="crumb" onClick={() => openFolder(null)}><IconFolder /> {title}</button>
+							<button type="button" className="crumb crumb--root" onClick={() => openFolder(null)} aria-label={title}><IconFolder /> <span>{title}</span></button>
 							{path.map((p, i) => (
 								<span key={p.id} className="crumb-sep"><IconChevronRight size={14} />
 									{i === path.length - 1 ? <strong className="crumb crumb--current">{p.name}</strong>
@@ -568,7 +568,7 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 						<span className="files-breadcrumb"><IconFolder /> {heading}</span>
 					)}
 					{mode === 'folder' && (
-						<ActionMenu label="Nouveau" trigger={<span className="btn btn-secondary btn-like"><IconPlus size={18} /> Nouveau</span>} actions={[
+						<ActionMenu label="Nouveau" trigger={<span className="btn btn-secondary btn-like"><IconPlus size={18} /> <span className="btn-label">Nouveau</span></span>} actions={[
 							{ label: 'Envoyer des fichiers', icon: <IconUpload size={18} />, onSelect: () => picker.current?.click() },
 							{ label: 'Envoyer un dossier', icon: <IconUpload size={18} />, onSelect: () => folderPicker.current?.click() },
 							'separator',
