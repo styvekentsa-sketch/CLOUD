@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+	<meta charset="UTF-8" />
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:" />
+	<title>S-Drive</title>
+	<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+	<header class="top">
+		<img src="../assets/icon.png" alt="" width="28" height="28" />
+		<strong>S-Drive</strong>
+		<span id="top-status" class="top-status"></span>
+	</header>
+
+	<!-- Connexion -->
+	<main id="login" class="screen" hidden>
+		<h1>Bienvenue</h1>
+		<p class="muted">Connectez ce PC à votre cloud S-Drive : un dossier « S-Drive » sera synchronisé automatiquement.</p>
+		<form id="login-form" novalidate>
+			<label>Adresse de votre S-Drive
+				<input id="server" type="url" inputmode="url" placeholder="https://…" autocomplete="url" required />
+			</label>
+			<label>Identifiant ou e-mail
+				<input id="username" autocomplete="username" required />
+			</label>
+			<label>Mot de passe
+				<input id="password" type="password" autocomplete="current-password" required />
+			</label>
+			<p class="hint">Votre mot de passe n’est jamais enregistré : S-Drive crée un mot de passe d’application propre à ce PC, révocable depuis le site.</p>
+			<p id="login-error" class="error" role="alert" hidden></p>
+			<button id="login-btn" type="submit" class="btn primary">Se connecter</button>
+		</form>
+	</main>
+
+	<!-- État -->
+	<main id="home" class="screen" hidden>
+		<section class="hero">
+			<div id="state-icon" class="state-icon"></div>
+			<div>
+				<h1 id="state-title">À jour</h1>
+				<p id="state-sub" class="muted"></p>
+			</div>
+		</section>
+		<div id="progress" class="progress" hidden><span></span></div>
+
+		<div id="confirm" class="alert" hidden>
+			<strong>Beaucoup de suppressions en attente</strong>
+			<p id="confirm-text"></p>
+			<div class="row">
+				<button id="confirm-no" class="btn primary">Restaurer les fichiers</button>
+				<button id="confirm-yes" class="btn danger">Confirmer les suppressions</button>
+			</div>
+		</div>
+		<div id="error" class="alert alert-error" hidden></div>
+
+		<div class="actions">
+			<button class="btn primary" data-action="open-folder">Ouvrir le dossier</button>
+			<button class="btn" data-action="open-web">Ouvrir S-Drive</button>
+		</div>
+
+		<section class="card">
+			<div class="kv"><span>Compte</span><strong id="account"></strong></div>
+			<div class="kv"><span>Espace</span><strong id="usage"></strong></div>
+			<div id="usage-bar" class="bar"><span></span></div>
+			<div class="kv"><span>Dossier</span><button id="folder" class="link" title="Changer de dossier"></button></div>
+		</section>
+
+		<section class="card">
+			<h2>Activité récente</h2>
+			<ul id="activity" class="activity"></ul>
+			<p id="activity-empty" class="muted small">Les fichiers synchronisés apparaîtront ici.</p>
+		</section>
+
+		<section class="card settings">
+			<label class="switch-row"><span>Lancer S-Drive au démarrage de Windows</span><input id="autostart" type="checkbox" /></label>
+			<div class="row">
+				<button id="pause" class="btn">Mettre en pause</button>
+				<button class="btn" data-action="sync">Synchroniser maintenant</button>
+			</div>
+			<div class="row">
+				<button class="link" data-action="open-devices">Aide et autres appareils</button>
+				<button id="logout" class="link danger-text">Déconnecter ce PC</button>
+			</div>
+			<p class="muted small" id="version"></p>
+		</section>
+	</main>
+	<script src="app.js"></script>
+</body>
+</html>

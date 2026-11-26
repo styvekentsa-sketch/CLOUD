@@ -54,6 +54,9 @@ services:
     restart: unless-stopped
     ports:
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8090}:80"
+    volumes:
+      # Installateurs des applications S-Drive (Windows…), servis sur /telechargements/
+      - ${DOWNLOADS_PATH:-./downloads}:/srv/downloads:ro
     depends_on:
       api:
         condition: service_healthy

@@ -7,6 +7,9 @@ import { logEvent } from '../security/events.js'
 import { forgetClientAuth } from '../security/basic.js'
 import { fieldErrors, registerSchema } from './auth.js'
 import { getSettings } from '../settings.js'
+import { rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { BLOBS_DIR, UUID_RE } from '../storage/layout.js'
 
 const ONLINE_MS = 5 * 60 * 1000
 const uuid = z.string().uuid()
@@ -197,6 +200,8 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 			return reply.code(409).send({ error: 'last_admin', message: 'Il doit rester au moins un administrateur actif.' })
 		}
 		await pool.query('DELETE FROM users WHERE id = $1', [target.id])
+		// Contenu des fichiers du compte : supprimé du disque (les lignes « files » partent avec le compte)
+		if (UUID_RE.test(target.id)) await rm(join(BLOBS_DIR, target.id), { recursive: true, force: true }).catch((e) => req.log.error(e))
 		forgetClientAuth(target.id)
 		await logEvent(req, 'user.delete', { userId: target.id, actorId: me.id, meta: { username: target.username, email: target.email } })
 		return { ok: true }

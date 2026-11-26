@@ -1194,3 +1194,21 @@
 .dev-note > svg, .dev-tip > svg, .dev-foot > svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
 .dev-card { min-width: 0; overflow: hidden; }
 .dev-tabs { max-width: 100%; }
+
+/* Application (téléchargements) */
+.dl-card { display: grid; gap: 12px; }
+.dl-card--featured { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.dl-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dl-head > div { flex: 1; min-width: 200px; }
+.dl-head h2 { margin: 0 0 2px; font-size: 18px; }
+.dl-head p { margin: 0; }
+.dl-logo { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-light); color: var(--primary-light-text); flex: 0 0 auto; }
+.dl-features { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dl-features li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+.dl-features li > svg { flex: 0 0 auto; margin-top: 2px; color: var(--primary); }
+.dl-features li > strong { display: contents; }
+.dl-action { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dl-btn { min-height: 48px; padding: 0 22px; font-size: 16px; text-decoration: none; }
+.dl-hash { font-size: 11.5px; word-break: break-all; }
+.small-print { font-size: 12.5px; }
+@media (max-width: 700px) { .dl-btn { width: 100%; justify-content: center; } }

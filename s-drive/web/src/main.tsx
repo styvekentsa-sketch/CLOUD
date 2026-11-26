@@ -13,6 +13,7 @@ import { Journal } from './pages/admin/Journal'
 import { System } from './pages/admin/System'
 import { Server } from './pages/admin/Server'
 import { Devices } from './pages/Devices'
+import { Downloads } from './pages/Downloads'
 import { Shares } from './pages/admin/Shares'
 import { Settings } from './pages/admin/Settings'
 import './styles.css'
@@ -73,7 +74,7 @@ createRoot(document.getElementById('root')!).render(
 						<Route path="/activite" element={page(<ComingSoon app="activite" />)} />
 						<Route path="/videos" element={page(<ComingSoon app="videos" />)} />
 						<Route path="/audio" element={page(<ComingSoon app="audio" />)} />
-						<Route path="/application" element={page(<ComingSoon app="application" />)} />
+						<Route path="/application" element={page(<Downloads />)} />
 						<Route path="*" element={<Navigate to="/tableau-de-bord" replace />} />
 					</Routes>
 					)}</PrefsRefresher>

@@ -1,0 +1,40 @@
+{
+  "name": "s-drive-desktop",
+  "productName": "S-Drive",
+  "version": "1.0.0",
+  "description": "S-Drive pour Windows : votre dossier S-Drive synchronisé avec votre cloud privé",
+  "main": "src/main.js",
+  "author": "S-Drive",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "net.sdrive.desktop",
+    "productName": "S-Drive",
+    "copyright": "S-Drive",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "renderer/**/*", "assets/**/*", "package.json"],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png",
+      "artifactName": "S-Drive-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "S-Drive",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
