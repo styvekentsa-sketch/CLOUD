@@ -202,6 +202,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 		await pool.query('DELETE FROM users WHERE id = $1', [target.id])
 		// Contenu des fichiers du compte : supprimé du disque (les lignes « files » partent avec le compte)
 		if (UUID_RE.test(target.id)) await rm(join(BLOBS_DIR, target.id), { recursive: true, force: true }).catch((e) => req.log.error(e))
+		if (UUID_RE.test(target.id)) await rm(join(BLOBS_DIR, '..', 'avatars', target.id), { force: true }).catch(() => {})
 		forgetClientAuth(target.id)
 		await logEvent(req, 'user.delete', { userId: target.id, actorId: me.id, meta: { username: target.username, email: target.email } })
 		return { ok: true }

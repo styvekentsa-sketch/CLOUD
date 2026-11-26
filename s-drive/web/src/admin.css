@@ -1212,3 +1212,43 @@
 .dl-hash { font-size: 11.5px; word-break: break-all; }
 .small-print { font-size: 12.5px; }
 @media (max-width: 700px) { .dl-btn { width: 100%; justify-content: center; } }
+
+/* Fenêtres : un seul défilement (le contenu), en-tête et ✕ toujours visibles */
+.dialog { overflow: hidden; flex-direction: column; }
+.dialog[open] { display: flex; }
+.dialog-inner { flex: 1 1 auto; min-height: 0; max-height: calc(100vh - 50px); max-height: calc(100dvh - 50px); }
+.dialog-head { flex: 0 0 auto; }
+.dialog-body { flex: 1 1 auto; min-height: 0; }
+.dialog-footer { flex: 0 0 auto; }
+
+/* Photo de profil (comme WhatsApp) */
+.avatar--photo { background: var(--bg-hover); overflow: hidden; }
+.avatar > img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.pphoto { position: relative; flex: 0 0 auto; }
+.pphoto > .avatar { box-shadow: 0 0 0 3px var(--bg-main), 0 0 0 4px var(--border-card); }
+.pphoto-btn { position: absolute; right: -2px; bottom: -2px; }
+.pphoto-btn .icon-btn {
+	width: 38px; height: 38px; min-width: 38px; min-height: 38px;
+	border-radius: 50%; background: var(--primary); color: var(--primary-text);
+	box-shadow: 0 0 0 3px var(--bg-main), 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+.pphoto-btn .icon-btn:hover:not(:disabled) { background: var(--primary); color: var(--primary-text); filter: brightness(1.08); }
+.prefs section.prefs-photo { flex-direction: row; align-items: center; gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-card); }
+.prefs-photo > div { min-width: 0; }
+.prefs-photo h3 { margin: 0 0 4px; font-size: 15px; }
+.prefs-photo p { margin: 0 0 6px; font-size: 13.5px; }
+.prefs-photo-name { font-size: 16px; }
+.crop { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.crop-stage { position: relative; overflow: hidden; border-radius: 16px; background: #111; touch-action: none; cursor: grab; display: grid; place-items: center; max-width: 100%; }
+.crop-stage:active { cursor: grabbing; }
+.crop-stage canvas { display: block; }
+/* Assombrit tout sauf le cercle (le rendu final) */
+.crop-mask { position: absolute; inset: 0; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.55); outline: 2px solid rgba(255, 255, 255, 0.9); outline-offset: -2px; }
+.crop-zoom { display: flex; align-items: center; gap: 12px; width: min(300px, 100%); font-size: 20px; color: var(--text-muted); }
+.crop-zoom input { flex: 1; accent-color: var(--primary); }
+.crop-hint { margin: 0; text-align: center; font-size: 13px; max-width: 320px; }
+@media (max-width: 700px) {
+	.prefs section.prefs-photo { flex-direction: column; text-align: center; gap: 12px; }
+	.dialog[open] { display: flex; }
+	.dialog-inner { max-height: none; height: 100%; }
+}

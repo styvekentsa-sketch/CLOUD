@@ -12,6 +12,7 @@ import { davRoutes } from './routes/dav.js'
 import { peopleRoutes } from './routes/people.js'
 import { appPasswordRoutes } from './routes/appPasswords.js'
 import { syncRoutes } from './routes/sync.js'
+import { avatarRoutes } from './routes/avatars.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
 	const app = Fastify({
@@ -69,7 +70,9 @@ export async function buildApp(): Promise<FastifyInstance> {
 		// ajouté par un autre site sans autorisation CORS (que S-Drive ne donne jamais).
 		const isUpload = req.method === 'PUT' && req.url.startsWith('/api/files/upload?')
 			&& type === 'application/octet-stream' && req.headers['x-sdrive-upload'] === '1'
-		if (hasBody && !type.startsWith('application/json') && !isUpload) {
+		// Photo de profil (image brute) : même protection par en-tête personnalisé
+		const isAvatar = req.method === 'PUT' && req.url === '/api/me/avatar' && /^image\/(jpeg|png|webp)$/.test(type) && req.headers['x-sdrive-upload'] === '1'
+		if (hasBody && !type.startsWith('application/json') && !isUpload && !isAvatar) {
 			return reply.code(415).send({ error: 'json_required' })
 		}
 	})
@@ -77,7 +80,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 	// En-têtes de sécurité sur toutes les réponses de l'API
 	app.addHook('onSend', async (_req, reply) => {
 		reply.header('X-Content-Type-Options', 'nosniff')
-		reply.header('Cache-Control', 'no-store')
+		if (!reply.hasHeader('Cache-Control')) reply.header('Cache-Control', 'no-store')
 	})
 
 	app.setErrorHandler((err, req, reply) => {
@@ -103,5 +106,6 @@ export async function buildApp(): Promise<FastifyInstance> {
 	await app.register(peopleRoutes)
 	await app.register(appPasswordRoutes)
 	await app.register(syncRoutes)
+	await app.register(avatarRoutes)
 	return app
 }

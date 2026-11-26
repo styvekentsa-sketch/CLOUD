@@ -173,6 +173,11 @@ const migrations: string[] = [
 	);
 	CREATE INDEX app_passwords_user_idx ON app_passwords (user_id);
 	`,
+
+	// 9 — photo de profil (fichier <STORAGE_DIR>/avatars/<id> ; version = horodatage, sert au cache)
+	`
+	ALTER TABLE users ADD COLUMN avatar_version bigint, ADD COLUMN avatar_mime text;
+	`,
 ]
 
 export async function migrate(): Promise<void> {

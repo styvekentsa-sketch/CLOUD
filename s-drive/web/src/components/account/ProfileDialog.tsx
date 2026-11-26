@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../api'
 import { useAuth } from '../../auth'
 import { ago, date, dateTime } from '../../format'
-import { Avatar } from '../Avatar'
+import { ProfilePhoto } from './ProfilePhoto'
 import { Field } from '../Guest'
 import { IconAlert, IconKey, IconLock } from '../Icons'
 import { StorageBar } from '../Storage'
@@ -100,7 +100,7 @@ export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () =>
 			footer={changing ? undefined : <button type="button" className="btn btn-secondary" onClick={onClose}>Fermer</button>}>
 			<div className="profile">
 				<div className="profile-head">
-					<Avatar name={user.displayName} seed={user.username} size={64} />
+					<ProfilePhoto size={96} />
 					<div className="profile-id">
 						<strong>{user.displayName}</strong>
 						<span className="muted">@{user.username}</span>

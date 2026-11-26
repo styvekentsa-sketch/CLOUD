@@ -6,6 +6,8 @@ import { Dialog, Segmented, useToast } from '../ui'
 import { AppPasswords } from './AppPasswords'
 import { InstallApp } from './InstallApp'
 import { PasswordForm } from './ProfileDialog'
+import { ProfilePhoto } from './ProfilePhoto'
+import { useAuth } from '../../auth'
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
 	return (
@@ -25,6 +27,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
 /** « Paramètres personnels » : apparence, notifications, langue et affichage. */
 export function PreferencesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
 	const toast = useToast()
+	const { user } = useAuth()
 	const [saved, setSaved] = useState<PersonalPrefs | null>(null)
 	const [draft, setDraft] = useState<PersonalPrefs | null>(null)
 	const [busy, setBusy] = useState(false)
@@ -76,6 +79,15 @@ export function PreferencesDialog({ open, onClose }: { open: boolean; onClose: (
 			</>}>
 			{!draft ? <p className="muted">Chargement…</p> : (
 				<div className="prefs">
+					<section className="prefs-photo">
+						<ProfilePhoto size={88} />
+						<div>
+							<h3>Photo de profil</h3>
+							<p className="muted">Visible par les membres de S-Drive (contacts, partages). Touchez l’appareil photo pour la changer.</p>
+							<strong className="prefs-photo-name">{user?.displayName}</strong>
+						</div>
+					</section>
+
 					<section className="profile-security">
 						<div className="profile-security-head">
 							<div>
