@@ -124,6 +124,61 @@ export const api = {
 	changePassword: (currentPassword: string, newPassword: string) =>
 		request<{ ok: true; otherSessionsClosed: number }>('POST', '/api/me/password', { currentPassword, newPassword }),
 	savePreferences: (p: Preferences) => request<{ preferences: Preferences }>('PUT', '/api/me/preferences', p),
+	// --- Fichiers ---
+	listFolder: (folder: string | null) => request<FolderListing>('GET', `/api/files${qs({ folder: folder ?? 'root' })}`),
+	recentFiles: () => request<{ items: FileItem[] }>('GET', '/api/files/recent'),
+	searchFiles: (q: string) => request<{ items: FileItem[] }>('GET', `/api/files/search${qs({ q })}`),
+	trash: () => request<{ items: FileItem[] }>('GET', '/api/files/trash'),
+	createFolder: (parentId: string | null, name: string) => request<FileItem>('POST', '/api/files/folder', { parentId, name }),
+	updateFile: (id: string, change: { name?: string; parentId?: string | null }) =>
+		request<FileItem>('PATCH', `/api/files/${encodeURIComponent(id)}`, change),
+	trashFile: (id: string) => request<{ ok: true }>('DELETE', `/api/files/${encodeURIComponent(id)}`),
+	restoreFile: (id: string) => request<FileItem>('POST', `/api/files/${encodeURIComponent(id)}/restore`),
+	deleteForever: (id: string) => request<{ items: number; bytes: number }>('DELETE', `/api/files/${encodeURIComponent(id)}/forever`),
+	emptyTrash: () => request<{ items: number; bytes: number }>('DELETE', '/api/files/trash'),
+}
+
+// --- Fichiers ------------------------------------------------------------------
+
+export type FileItem = {
+	id: string
+	parentId: string | null
+	kind: 'file' | 'folder'
+	name: string
+	size: number
+	mime: string | null
+	createdAt: string
+	updatedAt: string
+	trashedAt: string | null
+}
+
+export type FolderListing = { folder: FileItem | null; path: { id: string; name: string }[]; items: FileItem[] }
+
+export const fileUrl = (id: string, inline = false) => `/api/files/${encodeURIComponent(id)}/content${inline ? '?inline=1' : ''}`
+
+/**
+ * Envoi d'un fichier en flux brut, avec progression (XMLHttpRequest : fetch ne donne
+ * pas la progression d'un envoi). Renvoie une promesse et une fonction d'annulation.
+ */
+export function uploadFile(folder: string | null, file: File, onProgress: (sent: number) => void) {
+	const xhr = new XMLHttpRequest()
+	const done = new Promise<FileItem & { usage: { used: number; quota: number | null } }>((resolve, reject) => {
+		xhr.open('PUT', `/api/files/upload${qs({ folder: folder ?? 'root', name: file.name })}`)
+		xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+		xhr.setRequestHeader('X-SDrive-Upload', '1')
+		xhr.upload.onprogress = (e) => onProgress(e.loaded)
+		xhr.onload = () => {
+			let data: { message?: string; error?: string } = {}
+			try { data = JSON.parse(xhr.responseText) } catch { /* réponse vide */ }
+			if (xhr.status >= 200 && xhr.status < 300) resolve(data as FileItem & { usage: { used: number; quota: number | null } })
+			else reject(new ApiError(xhr.status, data.error ?? 'error', data.message ?? (xhr.status === 413
+				? 'Fichier trop volumineux ou espace insuffisant.' : 'L’envoi a échoué.')))
+		}
+		xhr.onerror = () => reject(new ApiError(0, 'network', 'Connexion perdue pendant l’envoi.'))
+		xhr.onabort = () => reject(new ApiError(0, 'aborted', 'Envoi annulé.'))
+		xhr.send(file)
+	})
+	return { done, cancel: () => xhr.abort() }
 }
 
 function qs(params: Record<string, string | number | undefined>): string {

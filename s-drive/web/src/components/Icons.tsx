@@ -61,3 +61,7 @@ export const IconKey = (p: P) => <Icon {...p}><circle cx="8" cy="15" r="4.5" /><
 export const IconLink = (p: P) => <Icon {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></Icon>
 export const IconFile = (p: P) => <Icon {...p}><path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z" /><path d="M13.5 3.5v5h5" /></Icon>
 export const IconAlert = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16.2v.1" /></Icon>
+export const IconUpload = (p: P) => <Icon {...p}><path d="M12 15.5v-11" /><path d="M7.5 9L12 4.5 16.5 9" /><path d="M4.5 19.5h15" /></Icon>
+export const IconFolderPlus = (p: P) => <Icon {...p}><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z" /><path d="M12 10.5v5M9.5 13h5" /></Icon>
+export const IconMove = (p: P) => <Icon {...p}><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z" /><path d="M9 13h6M13 11l2 2-2 2" /></Icon>
+export const IconRestore = (p: P) => <Icon {...p}><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4.5 4.5v4h4" /></Icon>

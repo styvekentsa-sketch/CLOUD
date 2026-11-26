@@ -7,6 +7,7 @@ import { meRoutes } from './routes/me.js'
 import { sharesRoutes } from './routes/shares.js'
 import { maintenanceRoutes } from './routes/maintenance.js'
 import { settingsRoutes } from './routes/settings.js'
+import { filesRoutes } from './routes/files.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
 	const app = Fastify({
@@ -53,7 +54,11 @@ export async function buildApp(): Promise<FastifyInstance> {
 		const length = req.headers['content-length']
 		const hasBody = (length !== undefined && length !== '0') || req.headers['transfer-encoding'] !== undefined
 		const type = req.headers['content-type'] ?? ''
-		if (hasBody && !type.startsWith('application/json')) {
+		// Envoi de fichier (flux brut) : l'en-tête personnalisé X-SDrive-Upload ne peut pas être
+		// ajouté par un autre site sans autorisation CORS (que S-Drive ne donne jamais).
+		const isUpload = req.method === 'PUT' && req.url.startsWith('/api/files/upload?')
+			&& type === 'application/octet-stream' && req.headers['x-sdrive-upload'] === '1'
+		if (hasBody && !type.startsWith('application/json') && !isUpload) {
 			return reply.code(415).send({ error: 'json_required' })
 		}
 	})
@@ -82,5 +87,6 @@ export async function buildApp(): Promise<FastifyInstance> {
 	await app.register(sharesRoutes)
 	await app.register(maintenanceRoutes)
 	await app.register(settingsRoutes)
+	await app.register(filesRoutes)
 	return app
 }

@@ -147,6 +147,15 @@ const migrations: string[] = [
 	);
 	CREATE INDEX invitations_created_idx ON invitations (created_at DESC);
 	`,
+
+	// 7 — deux éléments visibles d'un même dossier ne peuvent pas porter le même nom
+	// (sans tenir compte des majuscules, comme Windows et macOS)
+	`
+	CREATE UNIQUE INDEX files_live_name_uidx ON files
+		(owner_id, coalesce(parent_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name))
+		WHERE trashed_at IS NULL;
+	CREATE INDEX files_recent_idx ON files (owner_id, updated_at DESC) WHERE kind = 'file';
+	`,
 ]
 
 export async function migrate(): Promise<void> {
