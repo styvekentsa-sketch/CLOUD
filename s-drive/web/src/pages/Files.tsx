@@ -4,7 +4,7 @@ import { api, ApiError, fileUrl, uploadFile, type FileItem } from '../api'
 import { AppShell, Soon } from '../components/AppShell'
 import { Field } from '../components/Guest'
 import {
-	IconAudio, IconChevronRight, IconClock, IconDownload, IconEdit, IconEye, IconFile, IconFolder, IconFolderPlus,
+	IconAudio, IconChevronLeft, IconChevronRight, IconClock, IconDownload, IconEdit, IconEye, IconFile, IconFolder, IconFolderPlus,
 	IconMore, IconMove, IconPhoto, IconPie, IconPlus, IconRefresh, IconRestore, IconShare, IconStar, IconTag,
 	IconTrash, IconTree, IconUpload, IconUser, IconVideo, IconX,
 } from '../components/Icons'
@@ -382,7 +382,14 @@ function FileRows({ items, onOpen, actions, extra }: {
 					<tr key={f.id} onDoubleClick={() => onOpen(f)}>
 						<td className="col-name">
 							<button type="button" className="file-link" onClick={() => onOpen(f)} title={f.name}>
-								<KindIcon item={f} /> <span>{f.name}</span>
+								<KindIcon item={f} />
+								<span className="file-text">
+									<span className="file-name">{f.name}</span>
+									{/* Téléphone : taille et date sous le nom (les colonnes sont masquées) */}
+									<span className="file-meta">
+										{f.kind === 'folder' ? 'Dossier' : bytes(f.size)} · {extra ? extra.render(f) : ago(f.updatedAt)}
+									</span>
+								</span>
 							</button>
 						</td>
 						{extra && <td className="num col-extra">{extra.render(f)}</td>}
@@ -548,12 +555,25 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 		onDrop,
 	} : {}
 
+	const newActions: MenuAction[] = [
+		{ label: 'Envoyer des fichiers', icon: <IconUpload size={20} />, onSelect: () => picker.current?.click() },
+		{ label: 'Envoyer un dossier', icon: <IconUpload size={20} />, onSelect: () => folderPicker.current?.click() },
+		'separator',
+		{ label: 'Nouveau dossier', icon: <IconFolderPlus size={20} />, onSelect: () => setCreating(true) },
+	]
+
 	const heading = mode === 'search' ? `Résultats pour « ${q} »` : mode === 'folder' && path.length ? path[path.length - 1].name : title
 
 	return (
 		<AppShell navigation={<FilesNavigation />}>
 			<div className={`files-area${dragging ? ' is-dragging' : ''}`} {...dragProps}>
 				<div className="files-toolbar">
+					{mode === 'folder' && path.length > 0 && (
+						<button type="button" className="icon-btn files-back" aria-label="Dossier parent"
+							onClick={() => openFolder(path.length > 1 ? path[path.length - 2].id : null)}>
+							<IconChevronLeft size={22} />
+						</button>
+					)}
 					{mode === 'folder' ? (
 						<nav className="files-breadcrumb" aria-label="Emplacement">
 							<button type="button" className="crumb crumb--root" onClick={() => openFolder(null)} aria-label={title}><IconFolder /> <span>{title}</span></button>
@@ -568,12 +588,9 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 						<span className="files-breadcrumb"><IconFolder /> {heading}</span>
 					)}
 					{mode === 'folder' && (
-						<ActionMenu label="Nouveau" trigger={<span className="btn btn-secondary btn-like"><IconPlus size={18} /> <span className="btn-label">Nouveau</span></span>} actions={[
-							{ label: 'Envoyer des fichiers', icon: <IconUpload size={18} />, onSelect: () => picker.current?.click() },
-							{ label: 'Envoyer un dossier', icon: <IconUpload size={18} />, onSelect: () => folderPicker.current?.click() },
-							'separator',
-							{ label: 'Nouveau dossier', icon: <IconFolderPlus size={18} />, onSelect: () => setCreating(true) },
-						]} />
+						<div className="files-new">
+							<ActionMenu label="Nouveau" trigger={<span className="btn btn-secondary btn-like"><IconPlus size={18} /> <span className="btn-label">Nouveau</span></span>} actions={newActions} />
+						</div>
 					)}
 					{mode === 'trash' && items && items.length > 0 && (
 						<button type="button" className="btn btn-secondary" onClick={() => setConfirm({
@@ -618,6 +635,12 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 				)}
 				{mode === 'trash' && items && items.length > 0 && (
 					<p className="muted files-note">Les éléments de la corbeille comptent dans votre espace et sont effacés automatiquement après 30 jours.</p>
+				)}
+				{/* Téléphone : bouton d'action flottant (envoyer, nouveau dossier) */}
+				{mode === 'folder' && (
+					<div className="fab">
+						<ActionMenu label="Ajouter" trigger={<IconPlus size={26} />} actions={newActions} />
+					</div>
 				)}
 				{dragging && <div className="drop-overlay" aria-hidden="true"><IconUpload size={40} /><strong>Déposez pour envoyer dans {path.length ? `« ${path[path.length - 1].name} »` : 'vos fichiers'}</strong></div>}
 			</div>

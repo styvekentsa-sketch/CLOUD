@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { Avatar } from './Avatar'
@@ -7,9 +7,10 @@ import { useToast } from './ui'
 import { ProfileDialog } from './account/ProfileDialog'
 import { PreferencesDialog } from './account/PreferencesDialog'
 import {
-	IconActivity, IconAudio, IconDashboard, IconDownload, IconFolder,
-	IconLogout, IconMenu, IconPhoto, IconSettings, IconUser, IconVideo,
+	IconActivity, IconAudio, IconContacts, IconDashboard, IconDownload, IconFolder,
+	IconLogout, IconMenu, IconMore, IconPhoto, IconSettings, IconUser, IconVideo,
 } from './Icons'
+import { Sheet } from './ui'
 import { ContactsButton, NotificationsButton, SearchButton } from './HeaderPanels'
 
 // Barre du haut : mêmes applications, même ordre que la version Nextcloud.
@@ -114,19 +115,61 @@ function UserMenu() {
 	)
 }
 
+// Titre affiché dans la barre du haut sur téléphone (comme une application native)
+const TITLES: [RegExp, string][] = [
+	[/^\/fichiers\/corbeille/, 'Corbeille'],
+	[/^\/fichiers\/recents/, 'Récents'],
+	[/^\/fichiers\/favoris/, 'Favoris'],
+	[/^\/fichiers\/partages/, 'Partages'],
+	[/^\/fichiers\/etiquettes/, 'Étiquettes'],
+	[/^\/fichiers\/arborescence/, 'Arborescence'],
+	[/^\/fichiers/, 'Fichiers'],
+	[/^\/tableau-de-bord\/comptes/, 'Comptes'],
+	[/^\/tableau-de-bord\/sessions/, 'Sessions'],
+	[/^\/tableau-de-bord\/partages/, 'Partages publics'],
+	[/^\/tableau-de-bord\/journal/, 'Journal de sécurité'],
+	[/^\/tableau-de-bord\/serveur/, 'Serveur VPS'],
+	[/^\/tableau-de-bord\/systeme/, 'Système'],
+	[/^\/tableau-de-bord\/parametres/, 'Paramètres'],
+	[/^\/tableau-de-bord/, 'S-Drive'],
+	[/^\/photos/, 'Photos'],
+	[/^\/activite/, 'Activité'],
+	[/^\/videos/, 'Vidéos'],
+	[/^\/audio/, 'Audio'],
+	[/^\/application/, 'Application'],
+]
+const titleFor = (path: string) => TITLES.find(([re]) => re.test(path))?.[1] ?? 'S-Drive'
+
 export function AppShell({ children, navigation }: { children: ReactNode; navigation?: ReactNode }) {
 	// Petits écrans : la navigation de gauche devient un tiroir ouvert par le bouton ☰
 	const [navOpen, setNavOpen] = useState(false)
+	const { pathname } = useLocation()
+	useEffect(() => { setNavOpen(false) }, [pathname])
+	// Tiroir ouvert : Échap le ferme, la page derrière ne défile plus
+	useEffect(() => {
+		if (!navOpen) return
+		const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setNavOpen(false) }
+		document.addEventListener('keydown', onKey)
+		document.documentElement.classList.add('is-locked')
+		return () => { document.removeEventListener('keydown', onKey); document.documentElement.classList.remove('is-locked') }
+	}, [navOpen])
 	// Rappel permanent pour les administrateurs quand la maintenance est active
 	const { user, config } = useAuth()
 	const maintenanceOn = user?.role === 'admin' && !!config?.maintenance.enabled
 	return (
-		<div className="shell">
+		<div className={`shell${navigation ? ' shell--with-nav' : ''}`}>
 			<header className="header">
 				<div className="header-start">
+					{navigation && (
+						<button type="button" className="header-btn header-nav-toggle" onClick={() => setNavOpen((o) => !o)}
+							aria-label={navOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={navOpen}>
+							<IconMenu />
+						</button>
+					)}
 					<NavLink to="/tableau-de-bord" className="header-logo" aria-label="S-Drive — Tableau de bord">
 						<LogoHeader />
 					</NavLink>
+					<h1 className="header-title">{titleFor(pathname)}</h1>
 					<nav className="app-menu" aria-label="Applications">
 						{APPS.map(({ to, label, Icon }) => (
 							<NavLink key={to} to={to} className={({ isActive }) => `app-menu-entry${isActive ? ' is-active' : ''}`}
@@ -167,7 +210,60 @@ export function AppShell({ children, navigation }: { children: ReactNode; naviga
 				)}
 				<main className="app-content">{children}</main>
 			</div>
+			<MobileTabBar />
 		</div>
+	)
+}
+
+// --- Barre d'onglets du bas (téléphone) ----------------------------------------------
+const TABS = [
+	{ to: '/tableau-de-bord', label: 'Accueil', Icon: IconDashboard, match: /^\/tableau-de-bord/ },
+	{ to: '/fichiers', label: 'Fichiers', Icon: IconFolder, match: /^\/fichiers/ },
+	{ to: '/photos', label: 'Photos', Icon: IconPhoto, match: /^\/photos/ },
+	{ to: '/activite', label: 'Activité', Icon: IconActivity, match: /^\/activite/ },
+]
+const MORE = [
+	{ to: '/videos', label: 'Vidéos', Icon: IconVideo },
+	{ to: '/audio', label: 'Audio', Icon: IconAudio },
+	{ to: '/application', label: 'Application', Icon: IconDownload },
+]
+
+function MobileTabBar() {
+	const { pathname } = useLocation()
+	const navigate = useNavigate()
+	const [more, setMore] = useState(false)
+	useEffect(() => { setMore(false) }, [pathname])
+	const closeMore = useCallback(() => setMore(false), [])
+	const moreActive = MORE.some((m) => pathname.startsWith(m.to))
+	const go = (to: string) => { setMore(false); navigate(to) }
+	const fire = (event: string) => { setMore(false); window.dispatchEvent(new CustomEvent(event)) }
+	return (
+		<>
+			<nav className="tabbar" aria-label="Navigation principale">
+				{TABS.map(({ to, label, Icon, match }) => (
+					<NavLink key={to} to={to} className={`tabbar-item${match.test(pathname) ? ' is-active' : ''}`}
+						aria-current={match.test(pathname) ? 'page' : undefined}>
+						<Icon size={22} /><span>{label}</span>
+					</NavLink>
+				))}
+				<button type="button" className={`tabbar-item${more || moreActive ? ' is-active' : ''}`} onClick={() => setMore(true)}
+					aria-haspopup="dialog" aria-expanded={more}>
+					<IconMore size={22} /><span>Plus</span>
+				</button>
+			</nav>
+			{more && (
+				<Sheet title="Plus" onClose={closeMore}>
+					{MORE.map(({ to, label, Icon }) => (
+						<button key={to} type="button" className={`sheet-item${pathname.startsWith(to) ? ' is-active' : ''}`} onClick={() => go(to)}>
+							<Icon size={22} /><span>{label}</span>
+						</button>
+					))}
+					<hr className="sheet-sep" />
+					<button type="button" className="sheet-item" onClick={() => fire('sdrive:open-contacts')}><IconContacts size={22} /><span>Contacts</span></button>
+					<button type="button" className="sheet-item" onClick={() => fire('sdrive:open-prefs')}><IconSettings size={22} /><span>Paramètres personnels</span></button>
+				</Sheet>
+			)}
+		</>
 	)
 }
 

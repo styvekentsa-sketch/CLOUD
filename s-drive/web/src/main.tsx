@@ -16,6 +16,7 @@ import { Shares } from './pages/admin/Shares'
 import { Settings } from './pages/admin/Settings'
 import './styles.css'
 import './admin.css'
+import './mobile.css'
 import { applyPrefs, localPrefs } from './prefs'
 import { initInstall } from './install'
 

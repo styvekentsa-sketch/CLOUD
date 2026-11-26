@@ -37,6 +37,16 @@ function usePanel() {
 	return { open, setOpen, close, ref, trigger }
 }
 
+/** En-tête des panneaux en plein écran sur téléphone : titre + fermeture (pas d'Échap sur mobile). */
+function MobileHead({ title, onClose }: { title: string; onClose: () => void }) {
+	return (
+		<div className="hpanel-mhead">
+			<strong>{title}</strong>
+			<button type="button" className="icon-btn" onClick={onClose} aria-label="Fermer"><IconX size={22} /></button>
+		</div>
+	)
+}
+
 // --- Recherche -------------------------------------------------------------------------
 type Hit = { key: string; icon: ReactNode; title: string; sub: string; go: () => void }
 
@@ -128,6 +138,7 @@ export function SearchButton() {
 			</button>
 			{p.open && (
 				<div className="popover hpanel hpanel--search" role="dialog" aria-label="Recherche">
+					<MobileHead title="Recherche" onClose={() => p.close(true)} />
 					<div className="hsearch-box">
 						<IconSearch size={20} />
 						<input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown}
@@ -207,6 +218,7 @@ export function NotificationsButton() {
 					<header className="hpanel-head">
 						<strong>Notifications</strong>
 						{unread > 0 && <button type="button" className="hpanel-link" onClick={markRead}>Tout marquer comme lu</button>}
+						<button type="button" className="icon-btn hpanel-x" onClick={() => p.close(true)} aria-label="Fermer"><IconX size={22} /></button>
 					</header>
 					{!data ? <p className="hpanel-empty">Chargement…</p> : data.items.length === 0 ? (
 						<div className="hpanel-blank">
@@ -250,6 +262,13 @@ export function ContactsButton() {
 	const [list, setList] = useState<Contact[] | null>(null)
 	const [copied, setCopied] = useState<string | null>(null)
 
+	// Téléphone : ouvert depuis l'onglet « Plus » (le bouton n'est pas dans la barre du haut)
+	useEffect(() => {
+		const open = () => setTimeout(() => p.setOpen(true), 0)
+		window.addEventListener('sdrive:open-contacts', open)
+		return () => window.removeEventListener('sdrive:open-contacts', open)
+	}, [p])
+
 	useEffect(() => {
 		if (!p.open) { setQ(''); return }
 		let gone = false
@@ -276,6 +295,7 @@ export function ContactsButton() {
 			</button>
 			{p.open && (
 				<div className="popover hpanel" role="dialog" aria-label="Contacts">
+					<MobileHead title="Contacts" onClose={() => p.close(true)} />
 					<div className="hsearch-box hsearch-box--small">
 						<IconSearch size={18} />
 						<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un membre…" aria-label="Rechercher un membre" autoFocus />

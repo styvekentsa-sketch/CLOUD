@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { IconAlert } from './Icons'
+import { IconAlert, IconX } from './Icons'
 
 // --- Pastilles d'état : toujours icône + texte, jamais la couleur seule ----------
 export type Tone = 'good' | 'warning' | 'critical' | 'neutral' | 'info'
@@ -33,6 +33,47 @@ export function Segmented<T extends string | number>({ value, options, onChange,
 	)
 }
 
+// --- Téléphone : détection et feuille du bas (« bottom sheet ») ----------------------
+const MOBILE_QUERY = '(max-width: 700px)'
+export function useIsMobile(): boolean {
+	const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches)
+	useEffect(() => {
+		const mq = window.matchMedia(MOBILE_QUERY)
+		const on = () => setMobile(mq.matches)
+		mq.addEventListener('change', on)
+		return () => mq.removeEventListener('change', on)
+	}, [])
+	return mobile
+}
+
+/**
+ * Feuille qui monte du bas de l'écran, comme dans les applications iOS / Android :
+ * fond assombri (toucher pour fermer), poignée, titre, grandes lignes tactiles,
+ * bouton « Annuler », marge pour la barre système (encoche / geste d'accueil).
+ */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+	const panel = useRef<HTMLDivElement>(null)
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }
+		document.addEventListener('keydown', onKey)
+		document.documentElement.classList.add('is-locked')
+		panel.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+		return () => { document.removeEventListener('keydown', onKey); document.documentElement.classList.remove('is-locked') }
+	}, [onClose])
+	return createPortal(
+		<div className="sheet-layer">
+			<div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
+			<div ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+				<span className="sheet-grip" aria-hidden="true" />
+				<p className="sheet-title">{title}</p>
+				<div className="sheet-body">{children}</div>
+				<button type="button" className="sheet-cancel" onClick={onClose}>Annuler</button>
+			</div>
+		</div>,
+		document.body,
+	)
+}
+
 // --- Menu d'actions (⋯) -------------------------------------------------------------
 export type MenuAction = { label: string; icon?: ReactNode; danger?: boolean; disabled?: boolean; hint?: string; onSelect: () => void } | 'separator'
 
@@ -48,16 +89,18 @@ export function ActionMenu({ actions, label, trigger }: { actions: MenuAction[];
 	const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
 	const btn = useRef<HTMLButtonElement>(null)
 	const pop = useRef<HTMLDivElement>(null)
+	const mobile = useIsMobile()
 
 	const close = useCallback((focusButton = false) => {
 		setOpen(false)
 		setPos(null)
-		if (focusButton) btn.current?.focus()
+		if (focusButton) btn.current?.focus({ preventScroll: true })
 	}, [])
+	const closeSheet = useCallback(() => close(true), [close])
 
 	// Placement calculé après rendu (on connaît alors la taille réelle du menu)
 	useLayoutEffect(() => {
-		if (!open || !btn.current || !pop.current) return
+		if (!open || mobile || !btn.current || !pop.current) return
 		const margin = 8
 		const b = btn.current.getBoundingClientRect()
 		const w = pop.current.offsetWidth
@@ -71,11 +114,12 @@ export function ActionMenu({ actions, label, trigger }: { actions: MenuAction[];
 		const top = openUp ? Math.max(margin, b.top - 4 - Math.min(h, maxHeight)) : b.bottom + 4
 		const left = Math.min(Math.max(margin, b.right - w), vw - w - margin)
 		setPos({ top, left, maxHeight })
-		pop.current.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
-	}, [open])
+		// preventScroll : sinon le navigateur fait défiler la page… ce qui refermait le menu (téléphones)
+		pop.current.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+	}, [open, mobile])
 
 	useEffect(() => {
-		if (!open) return
+		if (!open || mobile) return
 		const onDown = (e: MouseEvent) => {
 			const t = e.target as Node
 			if (!pop.current?.contains(t) && !btn.current?.contains(t)) close()
@@ -102,7 +146,7 @@ export function ActionMenu({ actions, label, trigger }: { actions: MenuAction[];
 			window.removeEventListener('scroll', onScroll, true)
 			window.removeEventListener('resize', onResize)
 		}
-	}, [open, close])
+	}, [open, close, mobile])
 
 	return (
 		<div className="action-menu">
@@ -110,7 +154,20 @@ export function ActionMenu({ actions, label, trigger }: { actions: MenuAction[];
 				onClick={() => (open ? close() : setOpen(true))}>
 				{trigger}
 			</button>
-			{open && createPortal(
+			{open && mobile && (
+				<Sheet title={label.replace(/^Actions pour /, '')} onClose={closeSheet}>
+					{actions.map((a, i) => a === 'separator'
+						? <hr key={`sep-${i}`} className="sheet-sep" />
+						: (
+							<button key={a.label} type="button" className={`sheet-item${a.danger ? ' sheet-item--danger' : ''}`}
+								disabled={a.disabled} onClick={() => { close(); a.onSelect() }}>
+								{a.icon}<span>{a.label}</span>
+								{a.hint && <small>{a.hint}</small>}
+							</button>
+						))}
+				</Sheet>
+			)}
+			{open && !mobile && createPortal(
 				<div ref={pop} className="popover action-menu-pop" role="menu" aria-label={label}
 					style={pos
 						? { position: 'fixed', top: pos.top, left: pos.left, maxHeight: pos.maxHeight }
@@ -150,7 +207,10 @@ export function Dialog({ open, onClose, title, children, footer, wide }: {
 		<dialog ref={ref} className={`dialog${wide ? ' dialog--wide' : ''}`} onClose={onClose}
 			onClick={(e) => { if (e.target === ref.current) onClose() }} aria-labelledby="dialog-title">
 			<div className="dialog-inner">
-				<h2 id="dialog-title" className="dialog-title">{title}</h2>
+				<div className="dialog-head">
+					<h2 id="dialog-title" className="dialog-title">{title}</h2>
+					<button type="button" className="icon-btn dialog-close" onClick={onClose} aria-label="Fermer"><IconX size={20} /></button>
+				</div>
 				<div className="dialog-body">{children}</div>
 				{footer && <div className="dialog-footer">{footer}</div>}
 			</div>
