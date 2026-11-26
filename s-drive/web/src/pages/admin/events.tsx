@@ -3,7 +3,7 @@ import type { SecurityEvent } from '../../api'
 import type { Tone } from '../../components/ui'
 import { bytes } from '../../format'
 import {
-	IconAlert, IconEdit, IconLink, IconLock, IconLogin, IconLogout, IconServer, IconShield, IconTrash, IconUserPlus, IconX,
+	IconAlert, IconEdit, IconKey, IconLink, IconLock, IconLogin, IconLogout, IconServer, IconShield, IconTrash, IconUserPlus, IconX,
 } from '../../components/Icons'
 
 /** Présentation de chaque type d'événement du journal de sécurité. */
@@ -24,6 +24,8 @@ const KINDS: Record<string, { label: string; tone: Tone; icon: (s: number) => Re
 	'maintenance.orphan_scan': { label: 'Maintenance — analyse des orphelins', tone: 'info', icon: (s) => <IconServer size={s} /> },
 	'maintenance.orphan_clean': { label: 'Maintenance — orphelins nettoyés', tone: 'warning', icon: (s) => <IconServer size={s} /> },
 	'password.change': { label: 'Mot de passe changé', tone: 'info', icon: (s) => <IconLock size={s} /> },
+	'app_password.create': { label: 'Mot de passe d’application créé', tone: 'info', icon: (s) => <IconKey size={s} /> },
+	'app_password.revoke': { label: 'Mot de passe d’application révoqué', tone: 'info', icon: (s) => <IconKey size={s} /> },
 	'password.change_failed': { label: 'Changement de mot de passe refusé', tone: 'critical', icon: (s) => <IconAlert size={s} /> },
 	'settings.update': { label: 'Paramètres modifiés', tone: 'warning', icon: (s) => <IconEdit size={s} /> },
 	'invitation.create': { label: 'Invitation créée', tone: 'info', icon: (s) => <IconUserPlus size={s} /> },

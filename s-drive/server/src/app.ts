@@ -10,6 +10,7 @@ import { settingsRoutes } from './routes/settings.js'
 import { filesRoutes } from './routes/files.js'
 import { davRoutes } from './routes/dav.js'
 import { peopleRoutes } from './routes/people.js'
+import { appPasswordRoutes } from './routes/appPasswords.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
 	const app = Fastify({
@@ -99,5 +100,6 @@ export async function buildApp(): Promise<FastifyInstance> {
 	await app.register(filesRoutes)
 	await app.register(davRoutes)
 	await app.register(peopleRoutes)
+	await app.register(appPasswordRoutes)
 	return app
 }

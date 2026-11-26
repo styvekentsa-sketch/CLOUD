@@ -124,6 +124,11 @@ export const api = {
 	changePassword: (currentPassword: string, newPassword: string) =>
 		request<{ ok: true; otherSessionsClosed: number }>('POST', '/api/me/password', { currentPassword, newPassword }),
 	savePreferences: (p: Preferences) => request<{ preferences: Preferences }>('PUT', '/api/me/preferences', p),
+	// --- Mots de passe d'application ---
+	appPasswords: () => request<{ appPasswords: AppPassword[] }>('GET', '/api/me/app-passwords'),
+	createAppPassword: (name: string) =>
+		request<AppPassword & { password: string; username: string }>('POST', '/api/me/app-passwords', { name }),
+	revokeAppPassword: (id: string) => request<{ ok: true }>('DELETE', `/api/me/app-passwords/${encodeURIComponent(id)}`),
 	// --- Barre du haut ---
 	contacts: (q = '') => request<{ contacts: Contact[] }>('GET', `/api/contacts${qs({ q })}`),
 	notifications: () => request<{ items: AppNotification[]; unread: number }>('GET', '/api/me/notifications'),
@@ -141,6 +146,8 @@ export const api = {
 	deleteForever: (id: string) => request<{ items: number; bytes: number }>('DELETE', `/api/files/${encodeURIComponent(id)}/forever`),
 	emptyTrash: () => request<{ items: number; bytes: number }>('DELETE', '/api/files/trash'),
 }
+
+export type AppPassword = { id: string; name: string; createdAt: string; lastUsedAt: string | null; lastIp: string | null }
 
 export type Contact = {
 	id: string

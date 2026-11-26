@@ -25,6 +25,8 @@ export type EventType =
 	| 'invitation.revoke'
 	| 'password.change'
 	| 'password.change_failed'
+	| 'app_password.create'
+	| 'app_password.revoke'
 
 export async function logEvent(
 	req: FastifyRequest | null,

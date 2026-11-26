@@ -1132,3 +1132,22 @@
 .install-help { margin-top: 12px; }
 .install-help p { margin: 0 0 8px; }
 .install-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+
+/* Paramètres personnels : mots de passe d'application */
+.apppw-form { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
+.apppw-form .field { flex: 1 1 260px; }
+.apppw-form .btn { margin-top: 4px; }
+.apppw-created { margin-top: 12px; padding: 14px; border: 1px solid var(--primary); border-radius: var(--radius-large); background: color-mix(in srgb, var(--primary) 6%, transparent); display: grid; gap: 8px; }
+.apppw-created p { margin: 0; }
+.apppw-secret { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.apppw-secret code { font-size: 17px; letter-spacing: 0.04em; padding: 8px 12px; border-radius: var(--radius); background: var(--bg-hover); user-select: all; }
+.apppw-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+.apppw-kv dt { color: var(--text-muted); }
+.apppw-kv dd { margin: 0; word-break: break-all; }
+.apppw-created > .btn { justify-self: start; }
+.apppw-list { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.apppw-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.apppw-list li:last-child { border-bottom: 0; }
+.apppw-name { display: flex; flex-direction: column; min-width: 0; }
+.apppw-name .muted { font-size: 13px; }
+.btn-danger-text { color: var(--critical); }

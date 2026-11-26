@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api'
 import { applyPrefs, withDefaults, type PersonalPrefs } from '../../prefs'
 import { IconKey } from '../Icons'
 import { Dialog, Segmented, useToast } from '../ui'
+import { AppPasswords } from './AppPasswords'
 import { InstallApp } from './InstallApp'
 import { PasswordForm } from './ProfileDialog'
 
@@ -89,6 +90,8 @@ export function PreferencesDialog({ open, onClose }: { open: boolean; onClose: (
 					</section>
 
 					<InstallApp />
+
+					<AppPasswords />
 
 					<section>
 						<h3>Apparence</h3>
