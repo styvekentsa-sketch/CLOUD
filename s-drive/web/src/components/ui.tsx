@@ -51,7 +51,7 @@ export function useIsMobile(): boolean {
  * fond assombri (toucher pour fermer), poignée, titre, grandes lignes tactiles,
  * bouton « Annuler », marge pour la barre système (encoche / geste d'accueil).
  */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children, container }: { title: string; onClose: () => void; children: ReactNode; container?: Element | null }) {
 	const panel = useRef<HTMLDivElement>(null)
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }
@@ -70,7 +70,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 				<button type="button" className="sheet-cancel" onClick={onClose}>Annuler</button>
 			</div>
 		</div>,
-		document.body,
+		container ?? document.body,
 	)
 }
 
@@ -155,7 +155,7 @@ export function ActionMenu({ actions, label, trigger }: { actions: MenuAction[];
 				{trigger}
 			</button>
 			{open && mobile && (
-				<Sheet title={label.replace(/^Actions pour /, '')} onClose={closeSheet}>
+				<Sheet title={label.replace(/^Actions pour /, '')} onClose={closeSheet} container={btn.current?.closest('dialog')}>
 					{actions.map((a, i) => a === 'separator'
 						? <hr key={`sep-${i}`} className="sheet-sep" />
 						: (
@@ -181,7 +181,8 @@ export function ActionMenu({ actions, label, trigger }: { actions: MenuAction[];
 							</button>
 						))}
 				</div>,
-				document.body,
+				// Dans une fenêtre (<dialog>, au premier plan) : le menu y est rattaché, sinon il passerait dessous
+				btn.current?.closest('dialog') ?? document.body,
 			)}
 		</div>
 	)
