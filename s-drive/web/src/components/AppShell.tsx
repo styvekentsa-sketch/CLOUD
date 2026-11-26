@@ -7,9 +7,10 @@ import { useToast } from './ui'
 import { ProfileDialog } from './account/ProfileDialog'
 import { PreferencesDialog } from './account/PreferencesDialog'
 import {
-	IconActivity, IconAudio, IconBell, IconContacts, IconDashboard, IconDownload, IconFolder,
-	IconLogout, IconMenu, IconPhoto, IconSearch, IconSettings, IconUser, IconVideo,
+	IconActivity, IconAudio, IconDashboard, IconDownload, IconFolder,
+	IconLogout, IconMenu, IconPhoto, IconSettings, IconUser, IconVideo,
 } from './Icons'
+import { ContactsButton, NotificationsButton, SearchButton } from './HeaderPanels'
 
 // Barre du haut : mêmes applications, même ordre que la version Nextcloud.
 export const APPS = [
@@ -60,6 +61,12 @@ function UserMenu() {
 		}
 	}, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 	useEffect(() => { setOpen(false) }, [location.pathname])
+	// « Choisir les notifications reçues » (panneau des notifications) ouvre les paramètres personnels
+	useEffect(() => {
+		const open = () => setDialog('prefs')
+		window.addEventListener('sdrive:open-prefs', open)
+		return () => window.removeEventListener('sdrive:open-prefs', open)
+	}, [])
 
 	const signOut = async () => {
 		setOpen(false)
@@ -131,15 +138,9 @@ export function AppShell({ children, navigation }: { children: ReactNode; naviga
 					</nav>
 				</div>
 				<div className="header-end">
-					<button type="button" className="header-btn" aria-label="Rechercher" title="Rechercher (bientôt)" disabled>
-						<IconSearch />
-					</button>
-					<button type="button" className="header-btn" aria-label="Notifications" title="Notifications (bientôt)" disabled>
-						<IconBell />
-					</button>
-					<button type="button" className="header-btn" aria-label="Contacts" title="Contacts (bientôt)" disabled>
-						<IconContacts />
-					</button>
+					<SearchButton />
+					<NotificationsButton />
+					<ContactsButton />
 					<UserMenu />
 				</div>
 			</header>

@@ -124,6 +124,10 @@ export const api = {
 	changePassword: (currentPassword: string, newPassword: string) =>
 		request<{ ok: true; otherSessionsClosed: number }>('POST', '/api/me/password', { currentPassword, newPassword }),
 	savePreferences: (p: Preferences) => request<{ preferences: Preferences }>('PUT', '/api/me/preferences', p),
+	// --- Barre du haut ---
+	contacts: (q = '') => request<{ contacts: Contact[] }>('GET', `/api/contacts${qs({ q })}`),
+	notifications: () => request<{ items: AppNotification[]; unread: number }>('GET', '/api/me/notifications'),
+	markNotificationsRead: () => request<{ ok: true }>('POST', '/api/me/notifications/read', {}),
 	// --- Fichiers ---
 	listFolder: (folder: string | null) => request<FolderListing>('GET', `/api/files${qs({ folder: folder ?? 'root' })}`),
 	recentFiles: () => request<{ items: FileItem[] }>('GET', '/api/files/recent'),
@@ -136,6 +140,27 @@ export const api = {
 	restoreFile: (id: string) => request<FileItem>('POST', `/api/files/${encodeURIComponent(id)}/restore`),
 	deleteForever: (id: string) => request<{ items: number; bytes: number }>('DELETE', `/api/files/${encodeURIComponent(id)}/forever`),
 	emptyTrash: () => request<{ items: number; bytes: number }>('DELETE', '/api/files/trash'),
+}
+
+export type Contact = {
+	id: string
+	username: string
+	displayName: string
+	role: 'user' | 'admin'
+	online: boolean
+	lastSeenAt: string | null
+	email?: string
+}
+
+export type AppNotification = {
+	id: string
+	kind: 'new_device' | 'login_failures' | 'password_changed' | 'sessions_revoked' | 'account_changed' | 'storage'
+	tone: 'info' | 'warning' | 'critical'
+	title: string
+	text: string
+	at: string
+	link?: string
+	unread: boolean
 }
 
 // --- Fichiers ------------------------------------------------------------------
