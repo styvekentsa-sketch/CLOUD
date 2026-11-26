@@ -7,7 +7,7 @@ import { useToast } from './ui'
 import { ProfileDialog } from './account/ProfileDialog'
 import { PreferencesDialog } from './account/PreferencesDialog'
 import {
-	IconActivity, IconAudio, IconContacts, IconDashboard, IconDownload, IconFolder,
+	IconActivity, IconAudio, IconContacts, IconDashboard, IconDevice, IconDownload, IconFolder,
 	IconLogout, IconMenu, IconMore, IconPhoto, IconSettings, IconUser, IconVideo,
 } from './Icons'
 import { Sheet } from './ui'
@@ -103,6 +103,9 @@ function UserMenu() {
 					<button type="button" role="menuitem" className="menu-item" onClick={() => { setOpen(false); setDialog('prefs') }}>
 						<IconSettings /> <span>Paramètres personnels</span>
 					</button>
+					<button type="button" role="menuitem" className="menu-item" onClick={() => { setOpen(false); navigate('/appareils') }}>
+						<IconDevice /> <span>Clients & appareils</span>
+					</button>
 					<hr className="menu-sep" />
 					<button type="button" role="menuitem" className="menu-item" onClick={signOut}>
 						<IconLogout /> <span>Se déconnecter</span>
@@ -132,6 +135,7 @@ const TITLES: [RegExp, string][] = [
 	[/^\/tableau-de-bord\/systeme/, 'Système'],
 	[/^\/tableau-de-bord\/parametres/, 'Paramètres'],
 	[/^\/tableau-de-bord/, 'S-Drive'],
+	[/^\/appareils/, 'Appareils'],
 	[/^\/photos/, 'Photos'],
 	[/^\/activite/, 'Activité'],
 	[/^\/videos/, 'Vidéos'],
@@ -234,7 +238,7 @@ function MobileTabBar() {
 	const [more, setMore] = useState(false)
 	useEffect(() => { setMore(false) }, [pathname])
 	const closeMore = useCallback(() => setMore(false), [])
-	const moreActive = MORE.some((m) => pathname.startsWith(m.to))
+	const moreActive = MORE.some((m) => pathname.startsWith(m.to)) || pathname.startsWith('/appareils')
 	const go = (to: string) => { setMore(false); navigate(to) }
 	const fire = (event: string) => { setMore(false); window.dispatchEvent(new CustomEvent(event)) }
 	return (
@@ -259,6 +263,7 @@ function MobileTabBar() {
 						</button>
 					))}
 					<hr className="sheet-sep" />
+					<button type="button" className={`sheet-item${pathname.startsWith('/appareils') ? ' is-active' : ''}`} onClick={() => go('/appareils')}><IconDevice size={22} /><span>Clients & appareils</span></button>
 					<button type="button" className="sheet-item" onClick={() => fire('sdrive:open-contacts')}><IconContacts size={22} /><span>Contacts</span></button>
 					<button type="button" className="sheet-item" onClick={() => fire('sdrive:open-prefs')}><IconSettings size={22} /><span>Paramètres personnels</span></button>
 				</Sheet>

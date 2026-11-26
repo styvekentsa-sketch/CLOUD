@@ -380,3 +380,16 @@ html.is-locked, html.is-locked body { overflow: hidden; }
 	.hsearch-box input { min-height: 40px; }
 	.sys-note a, .muted a { display: inline-block; padding: 8px 0; }
 }
+
+/* Widgets : tableaux empilés sur téléphone (« Tentatives suspectes »…) */
+@media (max-width: 700px) {
+	.w-table, .w-table tbody { display: block; width: 100%; }
+	.w-table thead { display: none; }
+	.w-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--border-card); }
+	.w-table tr:last-child { border-bottom: 0; }
+	.w-table td { display: block; padding: 0; border: 0; font-size: 13px; color: var(--text-muted); text-align: left !important; white-space: nowrap; }
+	.w-table td:first-child { width: 100%; font-size: 15px; color: var(--text); white-space: normal; overflow-wrap: anywhere; }
+	.w-table td[data-label]::before { content: attr(data-label) " : "; }
+	.viz-table-wrap { overflow-x: auto; }
+	.viz-table { font-size: 13px; }
+}

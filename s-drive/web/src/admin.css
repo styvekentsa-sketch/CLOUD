@@ -1151,3 +1151,46 @@
 .apppw-name { display: flex; flex-direction: column; min-width: 0; }
 .apppw-name .muted { font-size: 13px; }
 .btn-danger-text { color: var(--critical); }
+
+/* =============================================================================
+   Clients & appareils (/appareils)
+   ============================================================================= */
+.devices { max-width: 960px; }
+.dev-card { margin-bottom: 16px; padding: 18px 20px; background: var(--surface-card); border: 1px solid var(--border-card); border-radius: var(--radius-large); }
+.dev-card > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 17px; }
+.dev-card .profile-security { padding-top: 0; border-top: 0; }
+.dev-copy { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-card); }
+.dev-copy-label { color: var(--text-muted); font-size: 14px; }
+.dev-copy-value { font-size: 15px; padding: 8px 10px; border-radius: var(--radius); background: var(--bg-hover); overflow-wrap: anywhere; user-select: all; }
+.dev-note { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; font-size: 13.5px; }
+.dev-note svg { flex: 0 0 auto; margin-top: 2px; }
+.dev-tabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 4px; border-radius: var(--radius); background: var(--bg-hover); }
+.dev-tabs button { min-height: 38px; padding: 0 14px; border: 0; border-radius: calc(var(--radius) - 2px); background: none; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dev-tabs button:hover { color: var(--text); }
+.dev-tabs button.is-active { background: var(--surface-card); color: var(--text); box-shadow: 0 0 0 1px var(--border-card); }
+.dev-panel { padding-top: 16px; }
+.dev-panel h3 { margin: 0 0 12px; font-size: 16px; }
+.dev-panel code { padding: 1px 6px; border-radius: 4px; background: var(--bg-hover); font-size: 0.92em; overflow-wrap: anywhere; }
+.dev-steps, .dev-list { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 10px; line-height: 1.5; }
+.dev-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.dev-manual { margin: 8px 0 12px; }
+.dev-manual summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.dev-tip { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; padding: 10px 12px; border-radius: var(--radius); background: var(--info-bg, var(--bg-hover)); color: var(--info-text, var(--text)); font-size: 14px; line-height: 1.45; }
+.dev-tip svg { flex: 0 0 auto; margin-top: 2px; }
+.dev-code { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--bg-dark, var(--bg-hover)); font-size: 13px; line-height: 1.5; overflow-x: auto; white-space: pre; }
+.dev-foot { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+@media (max-width: 700px) {
+	.dev-card { padding: 16px 14px; }
+	.dev-copy { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+	.dev-copy-label { grid-column: 1 / -1; font-size: 13px; }
+	.dev-copy-value { font-size: 14px; }
+	.dev-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+	.dev-tabs button { min-height: 40px; flex: 0 0 auto; }
+	.dev-actions .btn { width: 100%; }
+	.dev-code { font-size: 12px; }
+}
+/* Encadrés d'aide : texte continu (le gras ne doit pas créer de colonnes), icône en ligne */
+.dev-note, .dev-tip, .dev-foot { display: block; }
+.dev-note > svg, .dev-tip > svg, .dev-foot > svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+.dev-card { min-width: 0; overflow: hidden; }
+.dev-tabs { max-width: 100%; }

@@ -272,9 +272,9 @@ export const WIDGETS: WidgetDef[] = [
 										<span className="mono">{f.login ?? '—'}</span>{' '}
 										{!f.existing && <Badge tone="warning">inconnu</Badge>}
 									</td>
-									<td className="num">{f.attempts}</td>
-									<td className="num">{f.ips}</td>
-									<td className="muted">{ago(f.lastAt)}</td>
+									<td className="num" data-label="Échecs">{f.attempts}</td>
+									<td className="num" data-label="IP">{f.ips}</td>
+									<td className="muted" data-label="Dernier">{ago(f.lastAt)}</td>
 								</tr>
 							))}
 						</tbody>

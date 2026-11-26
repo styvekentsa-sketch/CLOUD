@@ -130,6 +130,10 @@ export async function davRoutes(app: FastifyInstance): Promise<void> {
 		reply.header('MS-Author-Via', 'DAV')
 		// OPTIONS sans identifiants : certains clients (Windows) sondent avant de s'authentifier
 		if (req.method === 'OPTIONS') return
+		// Adresse ouverte dans un navigateur (pas un client WebDAV) : page d'aide « Clients & appareils »
+		if (req.method === 'GET' && !req.headers.authorization && String(req.headers.accept ?? '').includes('text/html')) {
+			return reply.redirect('/appareils', 302)
+		}
 		const r = await authenticateBasic(req)
 		if (!r.ok) {
 			if (r.status === 401) reply.header('WWW-Authenticate', `Basic realm="${REALM}", charset="UTF-8"`)
