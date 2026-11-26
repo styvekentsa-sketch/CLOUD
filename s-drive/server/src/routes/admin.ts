@@ -4,6 +4,7 @@ import { pool } from '../db.js'
 import { requireAdmin } from '../security/guards.js'
 import { hashPassword } from '../security/password.js'
 import { logEvent } from '../security/events.js'
+import { forgetClientAuth } from '../security/basic.js'
 import { fieldErrors, registerSchema } from './auth.js'
 import { getSettings } from '../settings.js'
 
@@ -172,6 +173,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 		params.push(target.id)
 		await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = $${params.length}`, params)
 		// Un compte désactivé est déconnecté partout immédiatement
+		forgetClientAuth(target.id)
 		if (changes.status === 'disabled') await pool.query('DELETE FROM sessions WHERE user_id = $1', [target.id])
 
 		const meta: Record<string, unknown> = { username: target.username, changes }
@@ -195,6 +197,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 			return reply.code(409).send({ error: 'last_admin', message: 'Il doit rester au moins un administrateur actif.' })
 		}
 		await pool.query('DELETE FROM users WHERE id = $1', [target.id])
+		forgetClientAuth(target.id)
 		await logEvent(req, 'user.delete', { userId: target.id, actorId: me.id, meta: { username: target.username, email: target.email } })
 		return { ok: true }
 	})

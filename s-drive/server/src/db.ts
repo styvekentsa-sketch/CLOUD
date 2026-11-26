@@ -156,6 +156,23 @@ const migrations: string[] = [
 		WHERE trashed_at IS NULL;
 	CREATE INDEX files_recent_idx ON files (owner_id, updated_at DESC) WHERE kind = 'file';
 	`,
+
+	// 8 — mots de passe d'application (WebDAV, applications, outils de sauvegarde).
+	// Un par appareil ou logiciel, révocable seul. Seul le hash SHA-256 est stocké
+	// (le mot de passe est aléatoire et long : un hash lent est inutile).
+	`
+	CREATE TABLE app_passwords (
+		id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+		user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		name          text NOT NULL,
+		token_hash    text NOT NULL UNIQUE,
+		created_at    timestamptz NOT NULL DEFAULT now(),
+		last_used_at  timestamptz,
+		last_ip       text,
+		revoked_at    timestamptz
+	);
+	CREATE INDEX app_passwords_user_idx ON app_passwords (user_id);
+	`,
 ]
 
 export async function migrate(): Promise<void> {

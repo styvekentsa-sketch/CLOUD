@@ -8,6 +8,7 @@ import { sharesRoutes } from './routes/shares.js'
 import { maintenanceRoutes } from './routes/maintenance.js'
 import { settingsRoutes } from './routes/settings.js'
 import { filesRoutes } from './routes/files.js'
+import { davRoutes } from './routes/dav.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
 	const app = Fastify({
@@ -16,6 +17,10 @@ export async function buildApp(): Promise<FastifyInstance> {
 		bodyLimit: 64 * 1024,
 		logger: { level: process.env.LOG_LEVEL ?? 'info' },
 	})
+
+	// Méthodes WebDAV (Fastify 5 ne les accepte que déclarées)
+	for (const m of ['PROPFIND', 'PROPPATCH', 'MKCOL', 'COPY', 'MOVE', 'LOCK']) app.addHttpMethod(m, { hasBody: true })
+	app.addHttpMethod('UNLOCK')
 
 	await app.register(cookie)
 	app.decorateRequest('sdUser', null)
@@ -37,6 +42,9 @@ export async function buildApp(): Promise<FastifyInstance> {
 	// SameSite=Lax : un autre site ne peut pas les envoyer avec un POST.
 	app.addHook('onRequest', async (req, reply) => {
 		if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return
+		// WebDAV : authentifié par identifiants à chaque requête (pas de cookie), donc pas exposé
+		// au CSRF ; ses méthodes (PUT, MOVE…) ne peuvent pas être envoyées par un autre site sans CORS.
+		if (req.url === '/dav' || req.url.startsWith('/dav/')) return
 		const origin = req.headers.origin
 		if (origin) {
 			let host = ''
@@ -88,5 +96,6 @@ export async function buildApp(): Promise<FastifyInstance> {
 	await app.register(maintenanceRoutes)
 	await app.register(settingsRoutes)
 	await app.register(filesRoutes)
+	await app.register(davRoutes)
 	return app
 }

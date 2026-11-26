@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdir, rename, rm } from 'node:fs/promises'
+import { copyFile, mkdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -252,7 +252,7 @@ export const mimeOf = (name: string) => MIME[name.split('.').pop()?.toLowerCase(
  * - nom déjà pris : « replace » remplace le contenu (WebDAV, synchronisation),
  *   « rename » crée « nom (2).ext » (envoi depuis l'interface)
  */
-export async function writeFile(ownerId: string, parentId: string | null, rawName: string, body: Readable, size: number,
+export async function writeFile(ownerId: string, parentId: string | null, rawName: string, body: Readable, declared: number | null,
 	onConflict: 'rename' | 'replace' | 'fail' = 'rename'): Promise<{ item: Item; replaced: boolean }> {
 	const wanted = checkName(rawName)
 	const parent = await liveFolder(ownerId, parentId)
@@ -264,7 +264,10 @@ export async function writeFile(ownerId: string, parentId: string | null, rawNam
 	const name = existing && onConflict === 'rename' ? await freeName(ownerId, parent, wanted) : wanted
 	if (onConflict !== 'replace') existing = null
 
-	await assertUploadAllowed(ownerId, size) // réserve `size` octets ou lève 413
+	// Taille annoncée : quota réservé AVANT d'écrire. Taille inconnue (envoi « par morceaux »,
+	// ex. Finder de macOS) : on écrit d'abord dans tmp/, puis on réserve la taille réelle.
+	if (declared !== null) await assertUploadAllowed(ownerId, declared) // réserve ou lève 413
+	let reserved = declared ?? 0
 	const key = randomBytes(24).toString('base64url')
 	const tmp = join(TMP_DIR, `${ownerId}-${key}.part`)
 	let written = 0
@@ -273,19 +276,24 @@ export async function writeFile(ownerId: string, parentId: string | null, rawNam
 		const counter = new Transform({
 			transform(chunk: Buffer, _enc, cb) {
 				written += chunk.length
-				if (written > size) return cb(new FileError(400, 'size_mismatch', 'Le fichier reçu est plus gros que annoncé.'))
+				if (declared !== null && written > declared) return cb(new FileError(400, 'size_mismatch', 'Le fichier reçu est plus gros que annoncé.'))
 				cb(null, chunk)
 			},
 		})
 		await pipeline(body, counter, createWriteStream(tmp, { flags: 'wx' }))
-		if (written !== size) throw new FileError(400, 'incomplete', 'Envoi interrompu : le fichier est incomplet. Réessayez.')
+		if (declared !== null && written !== declared) throw new FileError(400, 'incomplete', 'Envoi interrompu : le fichier est incomplet. Réessayez.')
+		if (declared === null) {
+			await assertUploadAllowed(ownerId, written)
+			reserved = written
+		}
 		await mkdir(join(BLOBS_DIR, ownerId), { recursive: true })
 		await rename(tmp, blobPath(ownerId, key))
 	} catch (e) {
 		await rm(tmp, { force: true }).catch(() => {})
-		await releaseSpace(ownerId, size)
+		await releaseSpace(ownerId, reserved)
 		throw e
 	}
+	const size = written
 
 	try {
 		if (existing) {
@@ -335,6 +343,49 @@ export async function updateItem(ownerId: string, id: string, change: { name?: s
 		)
 		return toItem(rows[0])
 	} catch (e) {
+		if (isUniqueViolation(e)) throw conflict(name)
+		throw e
+	}
+}
+
+/**
+ * Copie un fichier ou un dossier (récursivement) sous `parentId`, avec le nom `rawName`.
+ * Chaque fichier copié est réservé dans le quota avant d'être dupliqué sur le disque.
+ */
+export async function copyItem(ownerId: string, id: string, parentId: string | null, rawName: string): Promise<Item> {
+	const src = await liveRow(ownerId, id)
+	const name = checkName(rawName)
+	const parent = await liveFolder(ownerId, parentId)
+	if (src.kind === 'folder' && parent !== null && (await breadcrumb(ownerId, parent)).some((c) => c.id === src.id)) {
+		throw new FileError(400, 'cycle', 'Impossible de copier un dossier dans lui-même.')
+	}
+	if (await siblingByName(ownerId, parent, name)) throw conflict(name)
+	return copyRow(ownerId, src, parent, name)
+}
+
+async function copyRow(ownerId: string, src: Row, parent: string | null, name: string): Promise<Item> {
+	if (src.kind === 'folder') {
+		const { rows } = await pool.query<Row>(
+			`INSERT INTO files (owner_id, parent_id, kind, name) VALUES ($1, $2, 'folder', $3) RETURNING *`, [ownerId, parent, name])
+		const children = await pool.query<Row>(
+			'SELECT * FROM files WHERE owner_id = $1 AND parent_id = $2 AND trashed_at IS NULL', [ownerId, src.id])
+		for (const c of children.rows) await copyRow(ownerId, c, rows[0].id, c.name)
+		return toItem(rows[0])
+	}
+	const size = Number(src.size)
+	await assertUploadAllowed(ownerId, size)
+	const key = randomBytes(24).toString('base64url')
+	try {
+		await copyFile(blobPath(ownerId, src.storage_key!), blobPath(ownerId, key))
+		const { rows } = await pool.query<Row>(
+			`INSERT INTO files (owner_id, parent_id, kind, name, size, mime, storage_key)
+			 VALUES ($1, $2, 'file', $3, $4, $5, $6) RETURNING *`,
+			[ownerId, parent, name, size, mimeOf(name), key],
+		)
+		return toItem(rows[0])
+	} catch (e) {
+		await rm(blobPath(ownerId, key), { force: true }).catch(() => {})
+		await releaseSpace(ownerId, size)
 		if (isUniqueViolation(e)) throw conflict(name)
 		throw e
 	}

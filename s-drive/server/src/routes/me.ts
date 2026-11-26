@@ -8,6 +8,7 @@ import { config } from '../config.js'
 import { hashPassword, verifyPassword } from '../security/password.js'
 import { recordFailure, recordSuccess, retryAfter } from '../security/throttle.js'
 import { logEvent } from '../security/events.js'
+import { forgetClientAuth } from '../security/basic.js'
 import { fieldErrors } from './auth.js'
 
 // Préférences personnelles. Pour l'instant : la disposition du tableau de bord
@@ -122,6 +123,7 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
 		}
 
 		await pool.query('UPDATE users SET password_hash = $2 WHERE id = $1', [me.id, await hashPassword(newPassword)])
+		forgetClientAuth(me.id) // les clients WebDAV devront utiliser le nouveau mot de passe
 		// Les autres appareils devront se reconnecter avec le nouveau mot de passe
 		const { rowCount } = await pool.query('DELETE FROM sessions WHERE user_id = $1 AND id <> $2', [me.id, me.session_id])
 		await logEvent(req, 'password.change', { userId: me.id, meta: { username: me.username, otherSessionsClosed: rowCount ?? 0 } })
