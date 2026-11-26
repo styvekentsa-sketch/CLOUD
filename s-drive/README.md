@@ -113,3 +113,19 @@ npm test                                # tests de sécurité
 # Interface (relaie /api vers localhost:3000)
 cd web; npm install; npm run dev        # http://localhost:5173
 ```
+
+## Mise en ligne en HTTPS (serveur VPS)
+
+Caddy (fichiers `docker-compose.https.yml` et `Caddyfile`) obtient et renouvelle seul le certificat Let's Encrypt.
+Dans `.env` du serveur :
+
+```
+WEB_BIND=127.0.0.1
+WEB_PORT=8080
+COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+SDRIVE_DOMAINS=mon-domaine.com, 189-105-32-30.sslip.io
+SDRIVE_PRIMARY=mon-domaine.com
+```
+
+puis `docker compose up -d`. Le nom de domaine doit pointer (enregistrement DNS A) vers l'IP du serveur,
+et les ports 80 et 443 doivent être ouverts. L'accès par l'IP redirige vers `SDRIVE_PRIMARY`.

@@ -1,0 +1,26 @@
+# S-Drive — HTTPS automatique (Let's Encrypt), redirection http -> https
+
+# Accès par l'adresse IP ou un nom inconnu (anciens favoris) -> adresse principale en https
+:80 {
+	redir https://{$SDRIVE_PRIMARY}{uri} permanent
+}
+
+{$SDRIVE_DOMAINS} {
+	encode zstd gzip
+
+	header {
+		# Le navigateur n'utilisera plus jamais http:// pour ce site (1 an)
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Vers le conteneur « web » (Nginx : interface + relais de l'API).
+	# Pas de limite de taille ici : quotas et taille max. sont vérifiés par l'API.
+	reverse_proxy web:80 {
+		flush_interval -1
+		transport http {
+			read_timeout 1h
+			write_timeout 1h
+		}
+	}
+}

@@ -1,0 +1,34 @@
+# =============================================================================
+#  S-Drive en HTTPS (serveur en ligne) : Caddy obtient et renouvelle seul le
+#  certificat Let's Encrypt pour SDRIVE_DOMAINS, puis relaie vers l'interface.
+#
+#  Utilisation (dans .env) :
+#    COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+#    SDRIVE_DOMAINS=mon-domaine.com            (plusieurs : "a.com, b.com")
+#    WEB_BIND=127.0.0.1  WEB_PORT=8080         (l'interface n'est plus exposée directement)
+#  puis : docker compose up -d
+# =============================================================================
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      SDRIVE_DOMAINS: ${SDRIVE_DOMAINS:?SDRIVE_DOMAINS manquant dans .env}
+      # Adresse vers laquelle redirigent l'IP et les anciens liens (la première de SDRIVE_DOMAINS par défaut)
+      SDRIVE_PRIMARY: ${SDRIVE_PRIMARY:-${SDRIVE_DOMAINS}}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data      # certificats : à conserver
+      - caddy_config:/config
+    depends_on:
+      - web
+    networks: [frontend]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  caddy_data:
+  caddy_config:
