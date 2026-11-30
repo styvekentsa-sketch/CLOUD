@@ -27,6 +27,12 @@ export type EventType =
 	| 'password.change_failed'
 	| 'app_password.create'
 	| 'app_password.revoke'
+	| 'integration.create'
+	| 'integration.update'
+	| 'integration.rotate'
+	| 'integration.revoke'
+	| 'integration.connect'
+	| 'integration.disconnect'
 
 export async function logEvent(
 	req: FastifyRequest | null,

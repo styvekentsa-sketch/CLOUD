@@ -129,3 +129,7 @@ SDRIVE_PRIMARY=mon-domaine.com
 
 puis `docker compose up -d`. Le nom de domaine doit pointer (enregistrement DNS A) vers l'IP du serveur,
 et les ports 80 et 443 doivent être ouverts. L'accès par l'IP redirige vers `SDRIVE_PRIMARY`.
+
+## Intégrations (API et webhooks)
+
+Applications reliées en temps réel (ex. Dashboard GTC) : **Console > Intégrations**. Référence : `docs/API-INTEGRATIONS.md`.

@@ -1252,3 +1252,55 @@
 	.dialog[open] { display: flex; }
 	.dialog-inner { max-height: none; height: 100%; }
 }
+
+/* --- Intégrations (API et webhooks) ------------------------------------------------------ */
+.intg-card { margin-bottom: 16px; padding: 20px; }
+.intg-card h2 { margin: 0; font-size: 18px; }
+.intg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.intg-head p { margin: 2px 0 0; font-size: 14px; }
+.intg-head-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.intg-live { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; color: var(--text-muted); }
+.intg-live.is-on { color: var(--good-text); }
+.intg-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 16px 0 0; border-block: 1px solid var(--border-card); }
+.intg-flow > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 14px 16px; }
+.intg-flow > div:first-child { padding-left: 0; }
+.intg-flow > div + div { border-left: 1px solid var(--border-card); }
+.intg-flow .muted { display: flex; align-items: center; gap: 5px; font-size: 13px; overflow-wrap: anywhere; }
+.intg-flow strong { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+.intg-activity-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0 6px; }
+.intg-activity-head h3 { margin: 0; font-size: 15px; }
+.intg-empty { padding: 12px 0; }
+.intg-feed { list-style: none; margin: 0; padding: 0; max-height: 440px; overflow-y: auto; }
+.intg-feed li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--border-card); }
+.intg-feed li:last-child { border-bottom: 0; }
+.intg-feed li > div { display: flex; flex-direction: column; min-width: 0; }
+.intg-feed strong { font-weight: 600; font-size: 14px; }
+.intg-feed div .muted { font-size: 13px; overflow-wrap: anywhere; }
+.intg-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; }
+.intg-ico--in { background: var(--info-bg); color: var(--info-text); }
+.intg-ico--out { background: var(--neutral-bg); color: var(--text-muted); }
+.intg-when { font-size: 13px; white-space: nowrap; }
+.intg-intro { display: grid; justify-items: center; gap: 6px; padding: 40px 20px; text-align: center; }
+.intg-intro h2 { margin: 6px 0 0; }
+.intg-intro p { max-width: 56ch; margin: 0; }
+.intg-scopes { margin: 12px 0 0; padding: 0; border: 0; }
+.intg-scopes legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.intg-scopes > div { padding: 2px 0 6px; }
+.intg-scopes .muted { display: block; padding-left: 34px; font-size: 13px; }
+.intg-select { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 16px; font-size: 14px; }
+.intg-select select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-card); color: var(--text); font: inherit; font-size: 16px; }
+@media (max-width: 900px) {
+	.intg-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.intg-flow > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+	.intg-flow > div:nth-child(n + 3) { border-top: 1px solid var(--border-card); }
+}
+@media (max-width: 700px) {
+	.intg-card { padding: 16px; }
+	.intg-feed li { grid-template-columns: auto minmax(0, 1fr) auto; }
+	.intg-feed li > .badge { grid-column: 2 / -1; justify-self: start; }
+}
+@media (max-width: 480px) {
+	.intg-flow { grid-template-columns: minmax(0, 1fr); }
+	.intg-flow > div, .intg-flow > div:first-child { padding: 10px 0; border-left: 0; }
+	.intg-flow > div + div { border-left: 0; border-top: 1px solid var(--border-card); }
+}

@@ -13,6 +13,8 @@ import { peopleRoutes } from './routes/people.js'
 import { appPasswordRoutes } from './routes/appPasswords.js'
 import { syncRoutes } from './routes/sync.js'
 import { avatarRoutes } from './routes/avatars.js'
+import { apiV1Routes } from './routes/apiV1.js'
+import { integrationsRoutes } from './routes/integrations.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
 	const app = Fastify({
@@ -49,6 +51,8 @@ export async function buildApp(): Promise<FastifyInstance> {
 		// WebDAV : authentifié par identifiants à chaque requête (pas de cookie), donc pas exposé
 		// au CSRF ; ses méthodes (PUT, MOVE…) ne peuvent pas être envoyées par un autre site sans CORS.
 		if (req.url === '/dav' || req.url.startsWith('/dav/')) return
+		// API des applications reliées : clé « Bearer » à chaque requête, jamais de cookie (même raison)
+		if (req.url.startsWith('/api/v1/')) return
 		const origin = req.headers.origin
 		if (origin) {
 			let host = ''
@@ -107,5 +111,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 	await app.register(appPasswordRoutes)
 	await app.register(syncRoutes)
 	await app.register(avatarRoutes)
+	await app.register(integrationsRoutes)
+	await app.register(apiV1Routes)
 	return app
 }

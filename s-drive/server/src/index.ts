@@ -6,6 +6,7 @@ import { purgeExpiredSessions } from './security/sessions.js'
 import { purgeOldEvents } from './security/events.js'
 import { prune } from './security/throttle.js'
 import { getSettings } from './settings.js'
+import { purgeIntegrationHistory, startWebhooks, stopWebhooks } from './integrations/webhooks.js'
 
 /** Crée le compte administrateur au premier démarrage (aucun admin en base). */
 async function ensureAdmin(): Promise<void> {
@@ -33,9 +34,11 @@ async function main(): Promise<void> {
 		prune()
 		purgeExpiredSessions().catch((e) => app.log.error(e))
 		purgeOldEvents().catch((e) => app.log.error(e))
+		purgeIntegrationHistory().catch((e) => app.log.error(e))
 	}, 3600_000).unref()
 
 	const stop = async () => {
+		stopWebhooks()
 		await app.close()
 		await pool.end()
 		process.exit(0)
@@ -43,6 +46,7 @@ async function main(): Promise<void> {
 	process.on('SIGTERM', stop)
 	process.on('SIGINT', stop)
 
+	startWebhooks()
 	await app.listen({ host: '0.0.0.0', port: config.port })
 }
 

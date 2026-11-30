@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { copyFile, mkdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -8,6 +8,7 @@ import { Transform } from 'node:stream'
 import { pool } from '../db.js'
 import { BLOBS_DIR, TMP_DIR, blobPath } from './layout.js'
 import { assertUploadAllowed, releaseSpace } from './quota.js'
+import { announceChange, watched, type ChangeType, type PathEntry } from './changes.js'
 
 // =============================================================================
 //  Service « fichiers » : seule porte d'entrée vers les fichiers et dossiers d'un
@@ -32,7 +33,7 @@ export type Item = {
 }
 
 type Row = {
-	id: string; parent_id: string | null; kind: 'file' | 'folder'; name: string; size: string; mime: string | null
+	id: string; owner_id: string; parent_id: string | null; kind: 'file' | 'folder'; name: string; size: string; mime: string | null
 	storage_key: string | null; created_at: Date; updated_at: Date; trashed_at: Date | null
 }
 
@@ -93,6 +94,15 @@ async function siblingByName(ownerId: string, parentId: string | null, name: str
 		[ownerId, parentId, name],
 	)
 	return rows[0] ?? null
+}
+
+/** Prévient les applications reliées (webhooks) ; sans effet si personne ne suit ce compte. */
+async function announce(type: ChangeType, r: Pick<Row, 'id' | 'kind' | 'name' | 'size' | 'mime' | 'owner_id'>, previousPath?: PathEntry[]): Promise<void> {
+	if (!(await watched(r.owner_id))) return
+	await announceChange({
+		ownerId: r.owner_id, type, previousPath, path: await breadcrumb(r.owner_id, r.id),
+		item: { id: r.id, kind: r.kind, name: r.name, size: Number(r.size), mime: r.mime },
+	})
 }
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string }).code === '23505'
@@ -222,6 +232,7 @@ export async function createFolder(ownerId: string, parentId: string | null, raw
 			`INSERT INTO files (owner_id, parent_id, kind, name) VALUES ($1, $2, 'folder', $3) RETURNING *`,
 			[ownerId, parent, name],
 		)
+		await announce('file.created', rows[0])
 		return toItem(rows[0])
 	} catch (e) {
 		if (isUniqueViolation(e)) throw conflict(name)
@@ -251,9 +262,10 @@ export const mimeOf = (name: string) => MIME[name.split('.').pop()?.toLowerCase(
  * - écriture dans tmp/, puis déplacement : jamais de fichier à moitié écrit dans blobs/
  * - nom déjà pris : « replace » remplace le contenu (WebDAV, synchronisation),
  *   « rename » crée « nom (2).ext » (envoi depuis l'interface)
+ * - sha256 (API) : empreinte attendue, contrôlée AVANT de remplacer quoi que ce soit
  */
 export async function writeFile(ownerId: string, parentId: string | null, rawName: string, body: Readable, declared: number | null,
-	onConflict: 'rename' | 'replace' | 'fail' = 'rename'): Promise<{ item: Item; replaced: boolean }> {
+	onConflict: 'rename' | 'replace' | 'fail' = 'rename', sha256?: string): Promise<{ item: Item; replaced: boolean }> {
 	const wanted = checkName(rawName)
 	const parent = await liveFolder(ownerId, parentId)
 	let existing = await siblingByName(ownerId, parent, wanted)
@@ -273,15 +285,18 @@ export async function writeFile(ownerId: string, parentId: string | null, rawNam
 	let written = 0
 	try {
 		await mkdir(TMP_DIR, { recursive: true })
+		const hash = sha256 ? createHash('sha256') : null
 		const counter = new Transform({
 			transform(chunk: Buffer, _enc, cb) {
 				written += chunk.length
 				if (declared !== null && written > declared) return cb(new FileError(400, 'size_mismatch', 'Le fichier reçu est plus gros que annoncé.'))
+				hash?.update(chunk)
 				cb(null, chunk)
 			},
 		})
 		await pipeline(body, counter, createWriteStream(tmp, { flags: 'wx' }))
 		if (declared !== null && written !== declared) throw new FileError(400, 'incomplete', 'Envoi interrompu : le fichier est incomplet. Réessayez.')
+		if (hash && hash.digest('hex') !== sha256) throw new FileError(422, 'sha256_mismatch', 'Le contenu reçu ne correspond pas à son empreinte : renvoyez le fichier.')
 		if (declared === null) {
 			await assertUploadAllowed(ownerId, written)
 			reserved = written
@@ -304,6 +319,7 @@ export async function writeFile(ownerId: string, parentId: string | null, rawNam
 			)
 			await releaseSpace(ownerId, Number(existing.size))
 			if (existing.storage_key) await rm(blobPath(ownerId, existing.storage_key), { force: true }).catch(() => {})
+			await announce('file.updated', rows[0])
 			return { item: toItem(rows[0]), replaced: true }
 		}
 		const { rows } = await pool.query<Row>(
@@ -311,6 +327,7 @@ export async function writeFile(ownerId: string, parentId: string | null, rawNam
 			 VALUES ($1, $2, 'file', $3, $4, $5, $6) RETURNING *`,
 			[ownerId, parent, name, size, mimeOf(name), key],
 		)
+		await announce('file.created', rows[0])
 		return { item: toItem(rows[0]), replaced: false }
 	} catch (e) {
 		await rm(blobPath(ownerId, key), { force: true }).catch(() => {})
@@ -334,6 +351,7 @@ export async function updateItem(ownerId: string, id: string, change: { name?: s
 	if (name === r.name && parent === r.parent_id) return toItem(r)
 	const clash = await siblingByName(ownerId, parent, name)
 	if (clash && clash.id !== r.id) throw conflict(name)
+	const previousPath = (await watched(ownerId)) ? await breadcrumb(ownerId, r.id) : undefined
 	try {
 		const { rows } = await pool.query<Row>(
 			`UPDATE files SET name = $3, parent_id = $4, updated_at = now(),
@@ -341,6 +359,7 @@ export async function updateItem(ownerId: string, id: string, change: { name?: s
 			  WHERE id = $1 AND owner_id = $2 RETURNING *`,
 			[r.id, ownerId, name, parent, mimeOf(name)],
 		)
+		await announce('file.moved', rows[0], previousPath)
 		return toItem(rows[0])
 	} catch (e) {
 		if (isUniqueViolation(e)) throw conflict(name)
@@ -360,7 +379,9 @@ export async function copyItem(ownerId: string, id: string, parentId: string | n
 		throw new FileError(400, 'cycle', 'Impossible de copier un dossier dans lui-même.')
 	}
 	if (await siblingByName(ownerId, parent, name)) throw conflict(name)
-	return copyRow(ownerId, src, parent, name)
+	const copy = await copyRow(ownerId, src, parent, name)
+	await announce('file.created', { ...src, id: copy.id, name: copy.name, mime: copy.mime })
+	return copy
 }
 
 async function copyRow(ownerId: string, src: Row, parent: string | null, name: string): Promise<Item> {
@@ -394,6 +415,7 @@ async function copyRow(ownerId: string, src: Row, parent: string | null, name: s
 export async function trashItem(ownerId: string, id: string): Promise<void> {
 	const r = await liveRow(ownerId, id)
 	await pool.query('UPDATE files SET trashed_at = now() WHERE id = $1 AND owner_id = $2', [r.id, ownerId])
+	await announce('file.trashed', r)
 }
 
 /** Restaure à son emplacement (ou à la racine si le dossier d'origine n'existe plus) ; renomme si le nom est pris. */
@@ -409,12 +431,19 @@ export async function restoreItem(ownerId: string, id: string): Promise<Item> {
 		'UPDATE files SET trashed_at = NULL, parent_id = $3, name = $4 WHERE id = $1 AND owner_id = $2 RETURNING *',
 		[r.id, ownerId, parent, name],
 	)
+	await announce('file.restored', rows[0])
 	return toItem(rows[0])
 }
 
 /** Suppression définitive d'éléments à la corbeille (et de leur contenu) ; libère le quota. */
 async function destroy(ownerId: string, rootIds: string[]): Promise<{ items: number; bytes: number }> {
 	if (!rootIds.length) return { items: 0, bytes: 0 }
+	// Chemins relevés avant la suppression (introuvables après)
+	const gone: { row: Row; path: PathEntry[] }[] = []
+	if (await watched(ownerId)) {
+		const { rows: roots } = await pool.query<Row>('SELECT * FROM files WHERE owner_id = $1 AND id = ANY($2::uuid[])', [ownerId, rootIds])
+		for (const r of roots) gone.push({ row: r, path: await breadcrumb(ownerId, r.id) })
+	}
 	const client = await pool.connect()
 	let deleted: { storage_key: string | null; size: string; kind: string }[] = []
 	try {
@@ -436,6 +465,12 @@ async function destroy(ownerId: string, rootIds: string[]): Promise<{ items: num
 		throw e
 	} finally {
 		client.release()
+	}
+	for (const g of gone) {
+		await announceChange({
+			ownerId, type: 'file.deleted', path: g.path,
+			item: { id: g.row.id, kind: g.row.kind, name: g.row.name, size: Number(g.row.size), mime: g.row.mime },
+		})
 	}
 	for (const d of deleted) {
 		if (d.kind === 'file' && d.storage_key) await rm(blobPath(ownerId, d.storage_key), { force: true }).catch(() => {})

@@ -178,6 +178,65 @@ const migrations: string[] = [
 	`
 	ALTER TABLE users ADD COLUMN avatar_version bigint, ADD COLUMN avatar_mime text;
 	`,
+
+	// 10 — intégrations : applications reliées par API et webhooks (ex. Dashboard GTC).
+	// Clé d'API : empreinte seulement. Secret des webhooks : chiffré (integrations/crypto.ts).
+	`
+	CREATE TABLE integrations (
+		id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+		name            text NOT NULL,
+		owner_id        uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		root_folder     text NOT NULL,
+		root_id         uuid REFERENCES files(id) ON DELETE SET NULL,
+		scopes          text[] NOT NULL,
+		status          text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused')),
+		key_hash        text NOT NULL UNIQUE,
+		key_hint        text NOT NULL,
+		webhook_secret  text NOT NULL,
+		webhook_url     text,
+		webhook_ok_at   timestamptz,
+		webhook_error   text,
+		site            text,
+		created_by      uuid REFERENCES users(id) ON DELETE SET NULL,
+		created_at      timestamptz NOT NULL DEFAULT now(),
+		connected_at    timestamptz,
+		last_seen_at    timestamptz,
+		last_ip         text
+	);
+	CREATE INDEX integrations_owner_idx ON integrations (owner_id);
+
+	-- Événements reçus de l'application ; (integration_id, event_id) unique = pas de doublon
+	CREATE TABLE integration_events (
+		id              bigserial PRIMARY KEY,
+		integration_id  uuid NOT NULL REFERENCES integrations(id) ON DELETE CASCADE,
+		event_id        text NOT NULL,
+		type            text NOT NULL,
+		data            jsonb NOT NULL DEFAULT '{}'::jsonb,
+		occurred_at     timestamptz NOT NULL,
+		received_at     timestamptz NOT NULL DEFAULT now(),
+		UNIQUE (integration_id, event_id)
+	);
+	CREATE INDEX integration_events_recent_idx ON integration_events (integration_id, id DESC);
+	CREATE INDEX integration_events_received_idx ON integration_events (received_at);
+
+	-- File d'attente et historique des webhooks envoyés à l'application
+	CREATE TABLE webhook_deliveries (
+		id               uuid PRIMARY KEY,
+		integration_id   uuid NOT NULL REFERENCES integrations(id) ON DELETE CASCADE,
+		type             text NOT NULL,
+		payload          jsonb NOT NULL,
+		status           text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'delivered', 'failed')),
+		attempts         integer NOT NULL DEFAULT 0,
+		next_attempt_at  timestamptz NOT NULL DEFAULT now(),
+		last_status      integer,
+		last_error       text,
+		duration_ms      integer,
+		created_at       timestamptz NOT NULL DEFAULT now(),
+		delivered_at     timestamptz
+	);
+	CREATE INDEX webhook_deliveries_due_idx ON webhook_deliveries (next_attempt_at) WHERE status = 'pending';
+	CREATE INDEX webhook_deliveries_recent_idx ON webhook_deliveries (integration_id, created_at DESC);
+	`,
 ]
 
 export async function migrate(): Promise<void> {

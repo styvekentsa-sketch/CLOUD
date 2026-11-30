@@ -16,6 +16,7 @@ import { Devices } from './pages/Devices'
 import { Downloads } from './pages/Downloads'
 import { Shares } from './pages/admin/Shares'
 import { Settings } from './pages/admin/Settings'
+import { Integrations } from './pages/admin/Integrations'
 import './styles.css'
 import './admin.css'
 import './mobile.css'
@@ -61,6 +62,7 @@ createRoot(document.getElementById('root')!).render(
 						<Route path="/tableau-de-bord/comptes" element={admin(<Users />)} />
 						<Route path="/tableau-de-bord/sessions" element={admin(<Sessions />)} />
 						<Route path="/tableau-de-bord/partages" element={admin(<Shares />)} />
+						<Route path="/tableau-de-bord/integrations" element={admin(<Integrations />)} />
 						<Route path="/tableau-de-bord/journal" element={admin(<Journal />)} />
 						<Route path="/tableau-de-bord/serveur" element={admin(<Server />)} />
 						<Route path="/tableau-de-bord/systeme" element={admin(<System />)} />

@@ -124,6 +124,17 @@ export const api = {
 	changePassword: (currentPassword: string, newPassword: string) =>
 		request<{ ok: true; otherSessionsClosed: number }>('POST', '/api/me/password', { currentPassword, newPassword }),
 	savePreferences: (p: Preferences) => request<{ preferences: Preferences }>('PUT', '/api/me/preferences', p),
+	// --- Intégrations (API et webhooks) ---
+	integrations: () => request<{ integrations: Integration[] }>('GET', '/api/admin/integrations'),
+	createIntegration: (d: { name: string; ownerId: string; rootFolder: string; scopes: IntegrationScope[] }) =>
+		request<IntegrationSecrets>('POST', '/api/admin/integrations', d),
+	updateIntegration: (id: string, d: { name?: string; status?: 'active' | 'paused'; scopes?: IntegrationScope[] }) =>
+		request<{ ok: true }>('PATCH', `/api/admin/integrations/${id}`, d),
+	rotateIntegration: (id: string) => request<IntegrationSecrets>('POST', `/api/admin/integrations/${id}/rotate`),
+	deleteIntegration: (id: string) => request<{ ok: true }>('DELETE', `/api/admin/integrations/${id}`),
+	pingIntegration: (id: string) => request<{ deliveryId: string }>('POST', `/api/admin/integrations/${id}/ping`),
+	retryIntegration: (id: string) => request<{ retried: number }>('POST', `/api/admin/integrations/${id}/retry`),
+	integrationActivity: (id: string) => request<IntegrationActivity>('GET', `/api/admin/integrations/${id}/activity`),
 	// --- Mots de passe d'application ---
 	appPasswords: () => request<{ appPasswords: AppPassword[] }>('GET', '/api/me/app-passwords'),
 	createAppPassword: (name: string) =>
@@ -267,6 +278,37 @@ export type SecurityEvent = {
 	meta: Record<string, unknown>
 	user: { id: string; username: string | null; displayName: string | null } | null
 	actor: { id: string; username: string; displayName: string } | null
+}
+
+export type IntegrationScope = 'events:write' | 'files:read' | 'files:write' | 'files:delete'
+export type IntegrationSecrets = { id: string; key: string; webhookSecret: string }
+export type Integration = {
+	id: string
+	name: string
+	keyHint: string
+	rootFolder: string
+	scopes: IntegrationScope[]
+	status: 'active' | 'paused'
+	site: string | null
+	webhookUrl: string | null
+	webhookOkAt: string | null
+	webhookError: string | null
+	createdAt: string
+	connectedAt: string | null
+	lastSeenAt: string | null
+	lastIp: string | null
+	owner: { id: string; username: string; displayName: string; used: number; quota: number | null }
+	events24h: number
+	pending: number
+	failed: number
+}
+export type IntegrationActivity = {
+	events: { id: number; type: string; data: Record<string, unknown>; occurredAt: string; receivedAt: string }[]
+	deliveries: {
+		id: string; type: string; data: Record<string, unknown>; status: 'pending' | 'delivered' | 'failed'; attempts: number
+		lastStatus: number | null; lastError: string | null; durationMs: number | null
+		createdAt: string; deliveredAt: string | null; nextAttemptAt: string | null
+	}[]
 }
 
 export type ServerResources = {

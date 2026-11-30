@@ -26,6 +26,12 @@ const KINDS: Record<string, { label: string; tone: Tone; icon: (s: number) => Re
 	'password.change': { label: 'Mot de passe changé', tone: 'info', icon: (s) => <IconLock size={s} /> },
 	'app_password.create': { label: 'Mot de passe d’application créé', tone: 'info', icon: (s) => <IconKey size={s} /> },
 	'app_password.revoke': { label: 'Mot de passe d’application révoqué', tone: 'info', icon: (s) => <IconKey size={s} /> },
+	'integration.create': { label: 'Intégration créée', tone: 'info', icon: (s) => <IconLink size={s} /> },
+	'integration.update': { label: 'Intégration modifiée', tone: 'warning', icon: (s) => <IconEdit size={s} /> },
+	'integration.rotate': { label: 'Intégration — nouveau code', tone: 'warning', icon: (s) => <IconKey size={s} /> },
+	'integration.revoke': { label: 'Intégration supprimée', tone: 'warning', icon: (s) => <IconX size={s} /> },
+	'integration.connect': { label: 'Application connectée', tone: 'good', icon: (s) => <IconLink size={s} /> },
+	'integration.disconnect': { label: 'Application déconnectée', tone: 'neutral', icon: (s) => <IconX size={s} /> },
 	'password.change_failed': { label: 'Changement de mot de passe refusé', tone: 'critical', icon: (s) => <IconAlert size={s} /> },
 	'settings.update': { label: 'Paramètres modifiés', tone: 'warning', icon: (s) => <IconEdit size={s} /> },
 	'invitation.create': { label: 'Invitation créée', tone: 'info', icon: (s) => <IconUserPlus size={s} /> },
@@ -99,6 +105,15 @@ export function eventSentence(e: SecurityEvent): string {
 			const m = e.meta as Record<string, number>
 			return `Nettoyage du stockage : ${(m.orphanFiles ?? 0) + (m.tempFiles ?? 0)} fichier(s) supprimé(s) (${bytes((m.orphanBytes ?? 0) + (m.tempBytes ?? 0))}), ${m.missingRemoved ?? 0} entrée(s) retirée(s)${actor}`
 		}
+		case 'integration.create':
+		case 'integration.update':
+		case 'integration.rotate':
+		case 'integration.revoke':
+			return `${KINDS[e.type].label} : « ${String(e.meta.name ?? '?')} »${actor}`
+		case 'integration.connect':
+			return `« ${String(e.meta.name ?? '?')} » s’est connectée${e.meta.webhookUrl ? ` (webhook : ${String(e.meta.webhookUrl)})` : ' sans webhook'}`
+		case 'integration.disconnect':
+			return `« ${String(e.meta.name ?? '?')} » s’est déconnectée`
 		case 'share.revoke': {
 			const stats = typeof e.meta.views === 'number' ? ` (${e.meta.views} vue${Number(e.meta.views) > 1 ? 's' : ''}, ${e.meta.downloads ?? 0} téléchargement${Number(e.meta.downloads) > 1 ? 's' : ''})` : ''
 			return `Lien public vers « ${String(e.meta.itemName ?? '?')} » de ${who(e)} révoqué${actor}${stats}`
