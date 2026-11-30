@@ -237,6 +237,52 @@ const migrations: string[] = [
 	CREATE INDEX webhook_deliveries_due_idx ON webhook_deliveries (next_attempt_at) WHERE status = 'pending';
 	CREATE INDEX webhook_deliveries_recent_idx ON webhook_deliveries (integration_id, created_at DESC);
 	`,
+
+	// 11 — médiathèque (Photos, Vidéos, Audio) et historique personnel (Activité)
+	`
+	CREATE TABLE media (
+		file_id      uuid PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+		storage_key  text NOT NULL,
+		mime         text NOT NULL,
+		status       text NOT NULL CHECK (status IN ('working', 'ready', 'failed')),
+		has_thumb    boolean NOT NULL DEFAULT false,
+		taken_at     timestamptz,
+		width        integer,
+		height       integer,
+		duration     real,
+		title        text,
+		artist       text,
+		album        text,
+		error        text,
+		indexed_at   timestamptz
+	);
+	CREATE INDEX files_media_idx ON files (owner_id, created_at DESC)
+		WHERE kind = 'file' AND (mime LIKE 'image/%' OR mime LIKE 'video/%' OR mime LIKE 'audio/%');
+
+	-- Pas de clé étrangère sur item_id : l'historique garde le nom d'un fichier effacé
+	CREATE TABLE file_activity (
+		id             bigserial PRIMARY KEY,
+		owner_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		type           text NOT NULL,
+		item_id        uuid NOT NULL,
+		item_kind      text NOT NULL,
+		item_name      text NOT NULL,
+		path           text,
+		previous_path  text,
+		size           bigint,
+		source         text NOT NULL DEFAULT 'web',
+		source_id      uuid,
+		count          integer NOT NULL DEFAULT 1,
+		created_at     timestamptz NOT NULL DEFAULT now()
+	);
+	CREATE INDEX file_activity_owner_idx ON file_activity (owner_id, created_at DESC, id DESC);
+	CREATE INDEX file_activity_item_idx ON file_activity (item_id, id DESC);
+	CREATE INDEX file_activity_created_idx ON file_activity (created_at);
+	-- Fichiers déjà présents : leur ajout ouvre l'historique
+	INSERT INTO file_activity (owner_id, type, item_id, item_kind, item_name, size, created_at)
+		SELECT owner_id, 'file.created', id, kind, name, size, created_at FROM files
+		 WHERE kind = 'file' AND created_at > now() - interval '180 days' ORDER BY created_at;
+	`,
 ]
 
 export async function migrate(): Promise<void> {

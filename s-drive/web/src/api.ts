@@ -144,6 +144,11 @@ export const api = {
 	contacts: (q = '') => request<{ contacts: Contact[] }>('GET', `/api/contacts${qs({ q })}`),
 	notifications: () => request<{ items: AppNotification[]; unread: number }>('GET', '/api/me/notifications'),
 	markNotificationsRead: () => request<{ ok: true }>('POST', '/api/me/notifications/read', {}),
+	// --- Médiathèque et activité ---
+	media: (kind: MediaKind, before: string | null, limit = 200) =>
+		request<{ items: MediaItem[]; next: string | null; total?: number; bytes?: number }>('GET', `/api/media${qs({ kind, before: before ?? undefined, limit })}`),
+	activity: (filter: ActivityFilter, q: string, before: string | null) =>
+		request<{ items: ActivityEntry[]; next: string | null }>('GET', `/api/activity${qs({ filter, q, before: before ?? undefined })}`),
 	// --- Fichiers ---
 	listFolder: (folder: string | null) => request<FolderListing>('GET', `/api/files${qs({ folder: folder ?? 'root' })}`),
 	recentFiles: () => request<{ items: FileItem[] }>('GET', '/api/files/recent'),
@@ -193,6 +198,37 @@ export type FileItem = {
 	createdAt: string
 	updatedAt: string
 	trashedAt: string | null
+}
+
+export type MediaKind = 'photo' | 'video' | 'audio'
+export type MediaItem = FileItem & {
+	/** Date de prise de vue, sinon d'ajout. */
+	at: string
+	v: string
+	ready: boolean
+	thumb: boolean
+	width: number | null
+	height: number | null
+	duration: number | null
+	title: string | null
+	artist: string | null
+	album: string | null
+}
+export const thumbUrl = (i: Pick<MediaItem, 'id' | 'v'>, size: 'grid' | 'large') => `/api/media/${i.id}/thumb?size=${size}&v=${i.v}`
+
+export type ActivityFilter = 'all' | 'added' | 'changed' | 'removed' | 'security'
+export type ActivityEntry = {
+	id: string
+	at: string
+	type: string
+	count: number
+	item?: { id: string; kind: 'file' | 'folder'; name: string; path: string | null; previousPath: string | null; size: number | null; state: 'live' | 'trashed' | 'gone'; parentId: string | null }
+	source?: 'web' | 'desktop' | 'webdav' | 'api'
+	sourceName?: string | null
+	ip?: string | null
+	userAgent?: string | null
+	meta?: Record<string, unknown>
+	actor?: string | null
 }
 
 export type FolderListing = { folder: FileItem | null; path: { id: string; name: string }[]; items: FileItem[] }

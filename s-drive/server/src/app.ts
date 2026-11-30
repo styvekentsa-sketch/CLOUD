@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify'
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import cookie from '@fastify/cookie'
 import { authRoutes } from './routes/auth.js'
 import { adminRoutes } from './routes/admin.js'
@@ -15,6 +15,9 @@ import { syncRoutes } from './routes/sync.js'
 import { avatarRoutes } from './routes/avatars.js'
 import { apiV1Routes } from './routes/apiV1.js'
 import { integrationsRoutes } from './routes/integrations.js'
+import { mediaRoutes } from './routes/media.js'
+import { activityRoutes } from './routes/activity.js'
+import { withSource, type Source } from './storage/changes.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
 	const app = Fastify({
@@ -81,6 +84,13 @@ export async function buildApp(): Promise<FastifyInstance> {
 		}
 	})
 
+	// Origine de l'action, pour l'historique (Activité). Posée deux fois : la lecture du corps de la
+	// requête, entre les deux, fait perdre le contexte asynchrone.
+	const sourceOf = (req: FastifyRequest): Source => (req.url.startsWith('/api/v1/') ? 'api'
+		: /^\/(dav(\/|$)|api\/sync\/)/.test(req.url) ? (/^S-Drive-Windows/.test(req.headers['user-agent'] ?? '') ? 'desktop' : 'webdav') : 'web')
+	app.addHook('onRequest', (req, _reply, done) => withSource(sourceOf(req), done))
+	app.addHook('preValidation', (req, _reply, done) => withSource(sourceOf(req), done))
+
 	// En-têtes de sécurité sur toutes les réponses de l'API
 	app.addHook('onSend', async (_req, reply) => {
 		reply.header('X-Content-Type-Options', 'nosniff')
@@ -112,6 +122,8 @@ export async function buildApp(): Promise<FastifyInstance> {
 	await app.register(syncRoutes)
 	await app.register(avatarRoutes)
 	await app.register(integrationsRoutes)
+	await app.register(mediaRoutes)
+	await app.register(activityRoutes)
 	await app.register(apiV1Routes)
 	return app
 }

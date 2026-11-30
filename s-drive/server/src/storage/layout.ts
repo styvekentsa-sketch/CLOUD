@@ -8,6 +8,8 @@ import { config } from '../config.js'
 export const ROOT = resolve(config.storageDir)
 export const BLOBS_DIR = join(ROOT, 'blobs')
 export const TMP_DIR = join(ROOT, 'tmp')
+/** Vignettes (cache : peut être effacé sans perte, hors quota). */
+export const THUMBS_DIR = join(ROOT, 'thumbs')
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const KEY_RE = /^[A-Za-z0-9_-]{16,64}$/
@@ -15,6 +17,11 @@ export const KEY_RE = /^[A-Za-z0-9_-]{16,64}$/
 export function blobPath(ownerId: string, key: string): string {
 	if (!UUID_RE.test(ownerId) || !KEY_RE.test(key)) throw new Error('Chemin de stockage invalide.')
 	return join(BLOBS_DIR, ownerId, key)
+}
+
+export function thumbPath(ownerId: string, key: string, size: 'grid' | 'large'): string {
+	if (!UUID_RE.test(ownerId) || !KEY_RE.test(key)) throw new Error('Chemin de vignette invalide.')
+	return join(THUMBS_DIR, ownerId, `${key}.${size}.webp`)
 }
 
 /** Garde-fou : aucune suppression en dehors du dossier de stockage. */

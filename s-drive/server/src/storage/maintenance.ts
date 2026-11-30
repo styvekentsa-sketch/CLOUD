@@ -2,6 +2,7 @@ import { lstat, mkdir, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pool } from '../db.js'
 import { BLOBS_DIR, insideStorage, KEY_RE, TMP_DIR, UUID_RE } from './layout.js'
+import { dropThumbs } from '../media/engine.js'
 
 // =============================================================================
 //  Maintenance du stockage (administration > Système) :
@@ -186,6 +187,7 @@ export async function purgeTrash(days: number) {
 	let unlinkFailed = 0
 	for (const r of deleted) {
 		if (r.kind === 'file' && r.storage_key && UUID_RE.test(r.owner_id) && KEY_RE.test(r.storage_key)) {
+			await dropThumbs(r.owner_id, r.storage_key)
 			if (!(await removeFile(join(BLOBS_DIR, r.owner_id, r.storage_key)))) unlinkFailed++
 		}
 	}

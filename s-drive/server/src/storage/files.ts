@@ -6,7 +6,7 @@ import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { Transform } from 'node:stream'
 import { pool } from '../db.js'
-import { BLOBS_DIR, TMP_DIR, blobPath } from './layout.js'
+import { BLOBS_DIR, TMP_DIR, blobPath, thumbPath } from './layout.js'
 import { assertUploadAllowed, releaseSpace } from './quota.js'
 import { announceChange, watched, type ChangeType, type PathEntry } from './changes.js'
 
@@ -103,6 +103,11 @@ async function announce(type: ChangeType, r: Pick<Row, 'id' | 'kind' | 'name' | 
 		ownerId: r.owner_id, type, previousPath, path: await breadcrumb(r.owner_id, r.id),
 		item: { id: r.id, kind: r.kind, name: r.name, size: Number(r.size), mime: r.mime },
 	})
+}
+
+/** Efface le contenu d'un fichier et ses vignettes. */
+async function removeBlob(ownerId: string, key: string): Promise<void> {
+	for (const p of [blobPath(ownerId, key), thumbPath(ownerId, key, 'grid'), thumbPath(ownerId, key, 'large')]) await rm(p, { force: true }).catch(() => {})
 }
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string }).code === '23505'
@@ -219,7 +224,7 @@ export async function listTrash(ownerId: string): Promise<Item[]> {
 export async function openFile(ownerId: string, id: string) {
 	const r = await liveRow(ownerId, id)
 	if (r.kind !== 'file' || !r.storage_key) throw new FileError(400, 'not_file', 'Cet élément est un dossier.')
-	return { item: toItem(r), path: blobPath(ownerId, r.storage_key) }
+	return { item: toItem(r), path: blobPath(ownerId, r.storage_key), storageKey: r.storage_key }
 }
 
 // --- Écriture --------------------------------------------------------------------------
@@ -242,9 +247,11 @@ export async function createFolder(ownerId: string, parentId: string | null, raw
 
 const MIME: Record<string, string> = {
 	jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif',
-	heic: 'image/heic', svg: 'image/svg+xml', bmp: 'image/bmp', ico: 'image/x-icon',
+	heic: 'image/heic', heif: 'image/heif', tif: 'image/tiff', tiff: 'image/tiff', jfif: 'image/jpeg', svg: 'image/svg+xml', bmp: 'image/bmp', ico: 'image/x-icon',
 	mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska', avi: 'video/x-msvideo',
+	m4v: 'video/mp4', '3gp': 'video/3gpp', mpg: 'video/mpeg', mpeg: 'video/mpeg', wmv: 'video/x-ms-wmv', flv: 'video/x-flv', ogv: 'video/ogg',
 	mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', flac: 'audio/flac', aac: 'audio/aac',
+	opus: 'audio/ogg', oga: 'audio/ogg', wma: 'audio/x-ms-wma', aif: 'audio/aiff', aiff: 'audio/aiff', amr: 'audio/amr', weba: 'audio/webm',
 	pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json',
 	html: 'text/html', htm: 'text/html', xml: 'application/xml',
 	zip: 'application/zip', rar: 'application/vnd.rar', '7z': 'application/x-7z-compressed', tar: 'application/x-tar', gz: 'application/gzip',
@@ -318,7 +325,7 @@ export async function writeFile(ownerId: string, parentId: string | null, rawNam
 				[existing.id, ownerId, key, size, mimeOf(name)],
 			)
 			await releaseSpace(ownerId, Number(existing.size))
-			if (existing.storage_key) await rm(blobPath(ownerId, existing.storage_key), { force: true }).catch(() => {})
+			if (existing.storage_key) await removeBlob(ownerId, existing.storage_key)
 			await announce('file.updated', rows[0])
 			return { item: toItem(rows[0]), replaced: true }
 		}
@@ -473,7 +480,7 @@ async function destroy(ownerId: string, rootIds: string[]): Promise<{ items: num
 		})
 	}
 	for (const d of deleted) {
-		if (d.kind === 'file' && d.storage_key) await rm(blobPath(ownerId, d.storage_key), { force: true }).catch(() => {})
+		if (d.kind === 'file' && d.storage_key) await removeBlob(ownerId, d.storage_key)
 	}
 	return { items: deleted.length, bytes: deleted.filter((x) => x.kind === 'file').reduce((s, x) => s + Number(x.size), 0) }
 }

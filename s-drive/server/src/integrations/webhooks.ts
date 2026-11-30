@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { pool } from '../db.js'
-import { setChangeListener, type FileChange } from '../storage/changes.js'
+import { addChangeListener, type FileChange } from '../storage/changes.js'
 import { announce } from './bus.js'
 import { sign, unseal } from './crypto.js'
 import { postJson } from './net.js'
@@ -112,7 +112,7 @@ export function kick(): void {
 }
 
 export function startWebhooks(): void {
-	setChangeListener({
+	addChangeListener({
 		wants: async (ownerId) => (await listeningTo(ownerId)).length > 0,
 		handle: async (c) => {
 			for (const it of await listeningTo(c.ownerId)) await notify(it, c)

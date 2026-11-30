@@ -6,7 +6,11 @@ import { ToastProvider } from './components/ui'
 import { Login } from './pages/Login'
 import { Register } from './pages/Register'
 import { Dashboard } from './pages/Dashboard'
-import { ComingSoon, Files, FILES_SUBPAGES } from './pages/Apps'
+import { Files, FILES_SUBPAGES } from './pages/Files'
+import { Activity } from './pages/Activity'
+import { Audio } from './pages/Audio'
+import { Gallery } from './components/media/Gallery'
+import { PlayerProvider } from './components/media/Player'
 import { Users } from './pages/admin/Users'
 import { Sessions } from './pages/admin/Sessions'
 import { Journal } from './pages/admin/Journal'
@@ -19,6 +23,7 @@ import { Settings } from './pages/admin/Settings'
 import { Integrations } from './pages/admin/Integrations'
 import './styles.css'
 import './admin.css'
+import './media.css'
 import './mobile.css'
 import { applyPrefs, localPrefs } from './prefs'
 import { initInstall } from './install'
@@ -53,6 +58,7 @@ createRoot(document.getElementById('root')!).render(
 		<BrowserRouter>
 			<AuthProvider>
 				<ToastProvider>
+					<PlayerProvider>
 					<PrefsRefresher>{() => (
 					<Routes>
 						<Route path="/connexion" element={<Login />} />
@@ -72,14 +78,15 @@ createRoot(document.getElementById('root')!).render(
 						{FILES_SUBPAGES.map((p) => (
 							<Route key={p.path} path={p.path} element={page(<Files title={p.title} />)} />
 						))}
-						<Route path="/photos" element={page(<ComingSoon app="photos" />)} />
-						<Route path="/activite" element={page(<ComingSoon app="activite" />)} />
-						<Route path="/videos" element={page(<ComingSoon app="videos" />)} />
-						<Route path="/audio" element={page(<ComingSoon app="audio" />)} />
+						<Route path="/photos" element={page(<Gallery key="photo" kind="photo" />)} />
+						<Route path="/activite" element={page(<Activity />)} />
+						<Route path="/videos" element={page(<Gallery key="video" kind="video" />)} />
+						<Route path="/audio" element={page(<Audio />)} />
 						<Route path="/application" element={page(<Downloads />)} />
 						<Route path="*" element={<Navigate to="/tableau-de-bord" replace />} />
 					</Routes>
 					)}</PrefsRefresher>
+					</PlayerProvider>
 				</ToastProvider>
 			</AuthProvider>
 		</BrowserRouter>

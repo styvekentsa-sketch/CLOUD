@@ -20,7 +20,9 @@ export function disposition(kind: 'attachment' | 'inline', name: string): string
 
 // Types affichables dans le navigateur sans risque (jamais de HTML ni de SVG en ligne :
 // ils pourraient exécuter du code sous l'adresse de S-Drive).
-const INLINE_SAFE = /^(image\/(jpeg|png|gif|webp|avif|bmp)|video\/(mp4|webm)|audio\/(mpeg|wav|ogg|mp4|flac|aac)|application\/pdf|text\/plain)$/
+const INLINE_SAFE = /^(image\/(jpeg|png|gif|webp|avif|bmp)|video\/[a-z0-9.-]+|audio\/[a-z0-9.-]+|application\/pdf|text\/plain)$/
+// Types que les navigateurs refusent d'office alors qu'ils savent souvent lire le contenu
+const PLAY_AS: Record<string, string> = { 'video/quicktime': 'video/mp4', 'video/x-matroska': 'video/webm' }
 
 function sendError(reply: FastifyReply, e: unknown) {
 	if (e instanceof FileError) return reply.code(e.statusCode).send({ error: e.code, message: e.message, fields: e.fields })
@@ -86,7 +88,7 @@ export async function filesRoutes(app: FastifyInstance): Promise<void> {
 		const mime = f.item.mime ?? 'application/octet-stream'
 		const inline = inlineWanted && INLINE_SAFE.test(mime)
 		const total = f.item.size
-		reply.header('Content-Type', inline ? mime : 'application/octet-stream')
+		reply.header('Content-Type', inline ? PLAY_AS[mime] ?? mime : 'application/octet-stream')
 		reply.header('Content-Disposition', disposition(inline ? 'inline' : 'attachment', f.item.name))
 		reply.header('Accept-Ranges', 'bytes')
 		reply.header('Last-Modified', new Date(f.item.updatedAt).toUTCString())

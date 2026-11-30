@@ -57,6 +57,15 @@ export const IconX = (p: P) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></I
 export const IconChevronLeft = (p: P) => <Icon {...p}><path d="M14.5 6 8.5 12l6 6" /></Icon>
 export const IconChevronRight = (p: P) => <Icon {...p}><path d="M9.5 6l6 6-6 6" /></Icon>
 export const IconExport = (p: P) => <Icon {...p}><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><path d="M4.5 13.5v5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-5" /></Icon>
+export const IconCheck = (p: P) => <Icon {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Icon>
+export const IconInfo = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.6v.1" /></Icon>
+export const IconPlay = (p: P) => <Icon {...p}><path d="M7.5 5.2v13.6L18.5 12z" fill="currentColor" /></Icon>
+export const IconPause = (p: P) => <Icon {...p}><path d="M8.5 5.5v13M15.5 5.5v13" strokeWidth={3} /></Icon>
+export const IconNext = (p: P) => <Icon {...p}><path d="M6 6v12l9-6z" fill="currentColor" /><path d="M18 6v12" /></Icon>
+export const IconPrevious = (p: P) => <Icon {...p}><path d="M18 6v12l-9-6z" fill="currentColor" /><path d="M6 6v12" /></Icon>
+export const IconShuffle = (p: P) => <Icon {...p}><path d="M3.5 7.5h3c5 0 6 9 11 9h3M3.5 16.5h3c1.6 0 2.8-.9 3.8-2.2M13.7 9.7c1-1.3 2.2-2.2 3.8-2.2h3" /><path d="M18 4.8l2.7 2.7L18 10.2M18 13.8l2.7 2.7-2.7 2.7" /></Icon>
+export const IconRepeat = (p: P) => <Icon {...p}><path d="M4.5 11V9.5a3 3 0 0 1 3-3h12M19.5 13v1.500a3 3 0 0 1-3 3h-12" /><path d="M16.800 3.800l2.700 2.700-2.700 2.700M7.200 20.200l-2.700-2.700 2.700-2.700" /></Icon>
+export const IconVolume = (p: P) => <Icon {...p}><path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z" /><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /></Icon>
 export const IconKey = (p: P) => <Icon {...p}><circle cx="8" cy="15" r="4.5" /><path d="M11.2 11.8 19.5 3.5M16 7l2.5 2.5M14 9l2 2" /></Icon>
 export const IconLink = (p: P) => <Icon {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></Icon>
 export const IconFile = (p: P) => <Icon {...p}><path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z" /><path d="M13.5 3.5v5h5" /></Icon>
