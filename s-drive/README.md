@@ -28,7 +28,6 @@ Au premier démarrage, le compte administrateur est créé avec les valeurs `ADM
 | Tableau de bord | Widget « Comptes S-Drive » (administrateurs) : comptes, présence en ligne, dernière connexion, actualisé toutes les minutes. |
 | Interface | Même disposition que la version Nextcloud : barre du haut, navigation à gauche, thème sombre ou clair, tiroir de navigation sur mobile. |
 
-Les applications Fichiers, Photos, Activité, Vidéos, Audio et Application sont déjà en place dans le menu et affichent « Bientôt disponible ».
 
 ## Stockage et quotas
 
@@ -133,3 +132,11 @@ et les ports 80 et 443 doivent être ouverts. L'accès par l'IP redirige vers `S
 ## Intégrations (API et webhooks)
 
 Applications reliées en temps réel (ex. Dashboard GTC) : **Console > Intégrations**. Référence : `docs/API-INTEGRATIONS.md`.
+
+## Photos, Vidéos, Audio, Activité
+
+- **Photos / Vidéos** : classées par date de prise de vue (EXIF, métadonnées), visionneuse plein écran, sélection multiple, envoi dans « Photos » et « Vidéos ». **Audio** : étiquettes et pochettes, lecteur qui continue d'une page à l'autre.
+- Analyse en arrière-plan, un fichier à la fois, dans un **processus séparé** sans accès à la base (`server/src/media/worker.ts`) : sharp (images), heic-decode (iPhone), ffmpeg / ffprobe (installés par le Dockerfile). ffmpeg n'ouvre que de vrais formats audio / vidéo, en lecture de fichier uniquement.
+- Vignettes : `STORAGE_PATH/thumbs` (cache hors quota, effaçable, inutile à sauvegarder). Table `media`.
+- **Activité** : table `file_activity` (180 jours, visible par le propriétaire seul) et événements de sécurité du compte.
+- Dates des appareils photo lues dans le fuseau `DISPLAY_TIMEZONE`.

@@ -58,9 +58,10 @@ export function Gallery({ kind }: { kind: Extract<MediaKind, 'photo' | 'video'> 
 
 	const toggle = (i: MediaItem, range: boolean) => {
 		setSelecting(true)
+		const anchor = range ? lastPicked.current : null // lu maintenant : la mise à jour d'état est différée
 		setPicked((old) => {
 			const set = new Set(old)
-			const from = range && lastPicked.current ? list.findIndex((x) => x.id === lastPicked.current) : -1
+			const from = anchor ? list.findIndex((x) => x.id === anchor) : -1
 			if (from >= 0) {
 				const to = list.findIndex((x) => x.id === i.id)
 				for (const x of list.slice(Math.min(from, to), Math.max(from, to) + 1)) set.add(x.id)

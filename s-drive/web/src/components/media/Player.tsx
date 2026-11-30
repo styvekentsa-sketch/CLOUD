@@ -156,7 +156,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 				onDurationChange={(e) => { if (Number.isFinite(e.currentTarget.duration)) setLength(e.currentTarget.duration) }} />
 			{current && createPortal(
 				<section className="player" aria-label="Lecteur audio">
-					<input className="player-seek" type="range" min={0} max={Math.max(1, length)} step={0.5} value={Math.min(time, length)} aria-label="Position"
+					<input className="player-seek" type="range" min={0} max={Math.max(1, length)} step={0.1} value={Math.min(time, length)} aria-label="Position"
 						aria-valuetext={`${clock(time)} sur ${clock(length)}`} style={{ '--p': `${length ? (time / length) * 100 : 0}%` } as React.CSSProperties}
 						onChange={(e) => { const t = Number(e.target.value); setTime(t); if (audio.current) audio.current.currentTime = t }} />
 					<div className="player-track">

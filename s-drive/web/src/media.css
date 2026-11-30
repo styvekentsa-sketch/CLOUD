@@ -153,7 +153,8 @@ html.has-player .upload-panel, html.has-player .toasts { bottom: 100px; }
 	.media--photo .media-tile { max-width: none; }
 	.media--photo .media-open { padding-bottom: 100%; border-radius: 0; }
 	.media--video .media-grid { grid-template-columns: minmax(0, 1fr); }
-	.media-filter .segmented { width: max-content; }
+	.media-filter { margin-right: -12px; }
+	.media-filter .segmented { width: max-content; flex-wrap: nowrap; }
 	.viewer-nav, .viewer-btn--wide { display: none; }
 	.viewer-body { flex-direction: column; }
 	.viewer-info { flex: 0 1 auto; max-height: 50%; }

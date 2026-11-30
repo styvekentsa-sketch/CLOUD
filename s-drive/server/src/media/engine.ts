@@ -2,6 +2,7 @@ import { fork, type ChildProcess } from 'node:child_process'
 import { access, readdir, rm } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { config } from '../config.js'
 import { pool } from '../db.js'
 import { addChangeListener } from '../storage/changes.js'
 import { KEY_RE, THUMBS_DIR, UUID_RE, blobPath, thumbPath } from '../storage/layout.js'
@@ -45,8 +46,9 @@ let stopped = false
 function worker(): ChildProcess {
 	if (child) return child
 	// Environnement minimal : ni base de données, ni mots de passe
-	const env: NodeJS.ProcessEnv = {}
-	for (const k of ['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'TZ', 'FFMPEG_PATH', 'FFPROBE_PATH']) if (process.env[k]) env[k] = process.env[k]
+	// TZ : les appareils photo notent l'heure locale, sans fuseau
+	const env: NodeJS.ProcessEnv = { TZ: config.timezone }
+	for (const k of ['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'FFMPEG_PATH', 'FFPROBE_PATH']) if (process.env[k]) env[k] = process.env[k]
 	const file = fileURLToPath(new URL(`./worker${extname(fileURLToPath(import.meta.url))}`, import.meta.url))
 	const c = fork(file, [], { env, execArgv: [...process.execArgv, '--max-old-space-size=384'], stdio: ['ignore', 'ignore', 'inherit', 'ipc'] })
 	c.on('exit', () => { if (child === c) child = null })
