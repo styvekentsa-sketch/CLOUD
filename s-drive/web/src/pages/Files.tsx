@@ -4,7 +4,7 @@ import { api, ApiError, fileUrl, type FileItem } from '../api'
 import { AppShell, Soon } from '../components/AppShell'
 import { Field } from '../components/Guest'
 import {
-	IconAudio, IconChevronLeft, IconChevronRight, IconClock, IconDownload, IconEdit, IconEye, IconFile, IconFolder, IconFolderPlus,
+	IconAudio, IconChevronLeft, IconChevronRight, IconClock, IconDownload, IconEdit, IconEye, IconFile, IconFolder, IconFolderPlus, IconLink,
 	IconMore, IconMove, IconPhoto, IconPie, IconPlus, IconRefresh, IconRestore, IconShare, IconStar, IconTag,
 	IconTrash, IconTree, IconUpload, IconUser, IconVideo,
 } from '../components/Icons'
@@ -12,6 +12,7 @@ import { StorageBar } from '../components/Storage'
 import { ActionMenu, Dialog, useToast, type MenuAction } from '../components/ui'
 import { STORAGE_EVENT, UploadPanel, downloadFile as download, readEntry, storageChanged, useUploads } from '../components/uploads'
 import { ago, bytes, dateTime } from '../format'
+import { ShareDialog, SharesView, TagChip, TagsDialog, TagsView, TreeView } from './FilesViews'
 
 // =============================================================================
 //  « Fichiers » : navigation dans les dossiers, envoi (bouton ou glisser-déposer,
@@ -245,6 +246,7 @@ function FileRows({ items, onOpen, actions, extra }: {
 										{f.kind === 'folder' ? 'Dossier' : bytes(f.size)} · {extra ? extra.render(f) : ago(f.updatedAt)}
 									</span>
 								</span>
+								<FileBadges f={f} />
 							</button>
 						</td>
 						{extra && <td className="num col-extra">{extra.render(f)}</td>}
@@ -258,15 +260,31 @@ function FileRows({ items, onOpen, actions, extra }: {
 	)
 }
 
-// --- Page ------------------------------------------------------------------------------------
-type Mode = 'folder' | 'recent' | 'trash' | 'search' | 'soon'
+/** Étoile, lien de partage et étiquettes, à droite du nom. */
+function FileBadges({ f }: { f: FileItem }) {
+	if (!f.favorite && !f.shared && !f.tags?.length) return null
+	return (
+		<span className="file-badges">
+			{f.favorite && <span className="file-fav" title="Favori"><IconStar size={16} /></span>}
+			{f.shared && <span className="file-shared" title="Partagé par lien"><IconLink size={16} /></span>}
+			{f.tags?.map((t) => <TagChip key={t.id} tag={t} />)}
+		</span>
+	)
+}
 
-function modeFor(pathname: string, q: string | null): Mode {
+// --- Page ------------------------------------------------------------------------------------
+type Mode = 'folder' | 'recent' | 'trash' | 'search' | 'favorites' | 'tag' | 'tags' | 'shares' | 'tree'
+
+function modeFor(pathname: string, q: string | null, tag: string | null): Mode {
 	if (q) return 'search'
 	if (pathname === '/fichiers' || pathname === '/fichiers/personnels') return 'folder'
 	if (pathname === '/fichiers/recents') return 'recent'
 	if (pathname === '/fichiers/corbeille') return 'trash'
-	return 'soon'
+	if (pathname === '/fichiers/favoris') return 'favorites'
+	if (pathname === '/fichiers/etiquettes') return tag ? 'tag' : 'tags'
+	if (pathname === '/fichiers/partages') return 'shares'
+	if (pathname === '/fichiers/arborescence') return 'tree'
+	return 'folder'
 }
 
 export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
@@ -274,7 +292,10 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 	const [params, setParams] = useSearchParams()
 	const q = params.get('q')
 	const folderId = params.get('dossier')
-	const mode = modeFor(pathname, q)
+	const tagId = params.get('etiquette')
+	const mode = modeFor(pathname, q, tagId)
+	const listed = mode !== 'tags' && mode !== 'shares' && mode !== 'tree'
+	const [tagInfo, setTagInfo] = useState<{ id: string; name: string; color: string } | null>(null)
 	const toast = useToast()
 	const navigate = useNavigate()
 
@@ -287,6 +308,8 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 	const [renaming, setRenaming] = useState<FileItem | null>(null)
 	const [creating, setCreating] = useState(false)
 	const [moving, setMoving] = useState<FileItem | null>(null)
+	const [sharing, setSharing] = useState<FileItem | null>(null)
+	const [tagging, setTagging] = useState<FileItem | null>(null)
 	const [confirm, setConfirm] = useState<{ title: string; text: ReactNode; confirm: string; run: () => Promise<void> } | null>(null)
 	const [dragging, setDragging] = useState(false)
 	const dragDepth = useRef(0)
@@ -300,24 +323,27 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 	}, [setParams])
 
 	useEffect(() => {
-		if (mode === 'soon') return
+		if (!listed) return
 		let gone = false
 		setLoadError('')
 		const load = mode === 'folder' ? api.listFolder(folderId).then((l) => { if (!gone) setPath(l.path); return l.items })
 			: mode === 'recent' ? api.recentFiles().then((r) => r.items)
 				: mode === 'trash' ? api.trash().then((r) => r.items)
-					: api.searchFiles(q ?? '').then((r) => r.items)
+					: mode === 'favorites' ? api.favorites().then((r) => r.items)
+						: mode === 'tag' ? api.tagFiles(tagId ?? '').then((r) => { if (!gone) setTagInfo(r.tag); return r.items })
+							: api.searchFiles(q ?? '').then((r) => r.items)
 		load.then((list) => { if (!gone) setItems(list) })
 			.catch((e) => {
 				if (gone) return
 				if (e instanceof ApiError && e.status === 404 && mode === 'folder') { toast('Ce dossier n’existe plus.', 'critical'); openFolder(null); return }
+				if (e instanceof ApiError && e.status === 404 && mode === 'tag') { toast('Cette étiquette n’existe plus.', 'critical'); navigate('/fichiers/etiquettes'); return }
 				setLoadError(e instanceof ApiError ? e.message : 'Chargement impossible.')
 				setItems([])
 			})
 		return () => { gone = true }
-	}, [mode, folderId, q, tick, toast, openFolder])
+	}, [mode, listed, folderId, q, tagId, tick, toast, openFolder, navigate])
 
-	useEffect(() => { setItems(null) }, [mode, folderId, q])
+	useEffect(() => { setItems(null); setTagInfo(null) }, [mode, folderId, q, tagId])
 
 	const open = (f: FileItem) => {
 		if (f.kind === 'folder') {
@@ -340,6 +366,14 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 		}
 	}
 
+	const toggleFavorite = async (f: FileItem) => {
+		try {
+			await api.setFavorite(f.id, !f.favorite)
+			toast(f.favorite ? `« ${f.name} » retiré des favoris.` : `« ${f.name} » ajouté aux favoris.`)
+			reload()
+		} catch (e) { toast(e instanceof ApiError ? e.message : 'Opération impossible.', 'critical') }
+	}
+
 	const liveActions = (f: FileItem): MenuAction[] => [
 		...(f.kind === 'folder'
 			? [{ label: 'Ouvrir', icon: <IconFolder size={18} />, onSelect: () => open(f) }]
@@ -347,6 +381,9 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 				...(canPreview(f) ? [{ label: 'Aperçu', icon: <IconEye size={18} />, onSelect: () => window.open(fileUrl(f.id, true), '_blank', 'noopener') }] : []),
 				{ label: 'Télécharger', icon: <IconDownload size={18} />, onSelect: () => download(f) },
 			]),
+		{ label: f.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris', icon: <IconStar size={18} />, onSelect: () => toggleFavorite(f) },
+		{ label: 'Partager', icon: <IconShare size={18} />, onSelect: () => setSharing(f) },
+		{ label: 'Étiquettes', icon: <IconTag size={18} />, onSelect: () => setTagging(f) },
 		'separator',
 		{ label: 'Renommer', icon: <IconEdit size={18} />, onSelect: () => setRenaming(f) },
 		{ label: 'Déplacer', icon: <IconMove size={18} />, onSelect: () => setMoving(f) },
@@ -440,7 +477,12 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 							))}
 						</nav>
 					) : (
-						<span className="files-breadcrumb"><IconFolder /> {heading}</span>
+						mode === 'tag' ? (
+							<nav className="files-breadcrumb" aria-label="Emplacement">
+								<button type="button" className="crumb crumb--root" onClick={() => navigate('/fichiers/etiquettes')}><IconTag /> <span>Étiquettes</span></button>
+								{tagInfo && <span className="crumb-sep"><IconChevronRight size={14} /><strong className="crumb crumb--current"><span className="tag-dot" style={{ background: tagInfo.color }} />{tagInfo.name}</strong></span>}
+							</nav>
+						) : <span className="files-breadcrumb"><IconFolder /> {heading}</span>
 					)}
 					{mode === 'folder' && (
 						<div className="files-new">
@@ -467,9 +509,10 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 				<input ref={folderPicker} type="file" hidden {...{ webkitdirectory: '', directory: '' }}
 					onChange={(e) => { enqueueFiles(e.target.files, true); e.target.value = '' }} />
 
-				{mode === 'soon' ? (
-					<Soon Icon={IconFolder} title={title} text="Cette vue arrive dans une prochaine version de S-Drive. Vos fichiers sont dans « Tous les fichiers »." />
-				) : items === null ? (
+				{mode === 'shares' ? <SharesView tick={tick} />
+					: mode === 'tags' ? <TagsView tick={tick} />
+						: mode === 'tree' ? <TreeView tick={tick} />
+				: items === null ? (
 					<p className="muted files-loading">Chargement…</p>
 				) : loadError ? (
 					<p className="form-error files-loading" role="alert">{loadError}</p>
@@ -483,6 +526,8 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 						</div>
 					) : mode === 'trash' ? <Soon Icon={IconTrash} title="La corbeille est vide" text="Les éléments supprimés restent ici 30 jours avant d’être effacés." />
 						: mode === 'recent' ? <Soon Icon={IconClock} title="Aucun fichier récent" text="Les fichiers que vous envoyez ou modifiez apparaîtront ici." />
+							: mode === 'favorites' ? <Soon Icon={IconStar} title="Aucun favori" text="Ouvrez le menu ⋯ d’un fichier ou d’un dossier puis « Ajouter aux favoris » pour le retrouver ici." />
+							: mode === 'tag' ? <Soon Icon={IconTag} title="Aucun élément avec cette étiquette" text="Ajoutez-la depuis le menu ⋯ d’un fichier, option « Étiquettes »." />
 							: <Soon Icon={IconFolder} title="Aucun résultat" text={`Aucun fichier ni dossier ne contient « ${q} ».`} />
 				) : (
 					<FileRows items={items} onOpen={open} actions={mode === 'trash' ? trashActions : liveActions}
@@ -506,6 +551,8 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 			<NameDialog open={!!renaming} title="Renommer" initial={renaming?.name ?? ''} confirm="Renommer" onClose={() => setRenaming(null)}
 				onSubmit={async (name) => { if (renaming) { await api.updateFile(renaming.id, { name }); reload() } }} />
 			<MoveDialog item={moving} onClose={() => setMoving(null)} onMoved={reload} />
+			<ShareDialog item={sharing} onClose={() => setSharing(null)} onChanged={reload} />
+			<TagsDialog item={tagging} onClose={() => setTagging(null)} onSaved={reload} />
 			<ConfirmDialog open={!!confirm} title={confirm?.title ?? ''} text={confirm?.text} confirm={confirm?.confirm ?? ''}
 				onConfirm={async () => {
 					try { await confirm?.run() } catch (e) { toast(e instanceof ApiError ? e.message : 'Opération impossible.', 'critical') }

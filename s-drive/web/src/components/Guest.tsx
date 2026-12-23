@@ -3,9 +3,9 @@ import { Logo } from './Logo'
 import { IconAlert, IconEye, IconEyeOff } from './Icons'
 
 /** Mise en page des pages « invité » : logo centré, carte, bandeau en bas. */
-export function GuestLayout({ children }: { children: ReactNode }) {
+export function GuestLayout({ children, wide }: { children: ReactNode; wide?: boolean }) {
 	return (
-		<div className="guest">
+		<div className={`guest${wide ? ' guest--wide' : ''}`}>
 			<main className="guest-main">
 				<div className="guest-logo"><Logo height={56} /></div>
 				<div className="guest-box">{children}</div>

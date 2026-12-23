@@ -74,3 +74,8 @@ export function verifySignature(secret: string, body: string, header: string, to
 	const expected = createHmac('sha256', secret).update(`${m[1]}.${body}`).digest()
 	return timingSafeEqual(expected, Buffer.from(m[2], 'hex'))
 }
+
+/** Signature HMAC avec la clé locale (jetons d'accès temporaires : liens protégés par mot de passe). */
+export function mac(data: string): string {
+	return createHmac('sha256', masterKey()).update(data).digest('base64url')
+}

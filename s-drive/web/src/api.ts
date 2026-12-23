@@ -161,6 +161,22 @@ export const api = {
 	restoreFile: (id: string) => request<FileItem>('POST', `/api/files/${encodeURIComponent(id)}/restore`),
 	deleteForever: (id: string) => request<{ items: number; bytes: number }>('DELETE', `/api/files/${encodeURIComponent(id)}/forever`),
 	emptyTrash: () => request<{ items: number; bytes: number }>('DELETE', '/api/files/trash'),
+	favorites: () => request<{ items: FileItem[] }>('GET', '/api/files/favorites'),
+	setFavorite: (id: string, favorite: boolean) => request<{ ok: true }>('PUT', `/api/files/${encodeURIComponent(id)}/favorite`, { favorite }),
+	folderTree: (parent: string | null) => request<{ items: TreeFolder[] }>('GET', `/api/files/folders${qs({ parent: parent ?? 'root' })}`),
+	tags: () => request<{ tags: (Tag & { count: number })[] }>('GET', '/api/tags'),
+	createTag: (name: string, color: string) => request<Tag>('POST', '/api/tags', { name, color }),
+	updateTag: (id: string, name: string, color: string) => request<Tag>('PATCH', `/api/tags/${encodeURIComponent(id)}`, { name, color }),
+	deleteTag: (id: string) => request<{ ok: true }>('DELETE', `/api/tags/${encodeURIComponent(id)}`),
+	tagFiles: (id: string) => request<{ tag: Tag; items: FileItem[] }>('GET', `/api/tags/${encodeURIComponent(id)}/files`),
+	setFileTags: (id: string, tagIds: string[]) => request<{ tags: Tag[] }>('PUT', `/api/files/${encodeURIComponent(id)}/tags`, { tagIds }),
+	myShares: (item?: string) => request<{ shares: MyShare[] }>('GET', `/api/shares${item ? qs({ item }) : ''}`),
+	createShare: (itemId: string, opts: { password?: string | null; expiresAt?: string | null }) => request<MyShare>('POST', '/api/shares', { itemId, ...opts }),
+	updateShare: (id: string, change: { password?: string | null; expiresAt?: string | null }) => request<MyShare>('PATCH', `/api/shares/${encodeURIComponent(id)}`, change),
+	deleteShare: (id: string) => request<{ ok: true }>('DELETE', `/api/shares/${encodeURIComponent(id)}`),
+	publicShare: (token: string, opts: { dir?: string; k?: string }) => request<PublicShare>('GET', `/api/public/shares/${encodeURIComponent(token)}${qs(opts)}`),
+	unlockShare: (token: string, password: string) => request<{ access: string }>('POST', `/api/public/shares/${encodeURIComponent(token)}/unlock`, { password }),
+
 }
 
 export type AppPassword = { id: string; name: string; createdAt: string; lastUsedAt: string | null; lastIp: string | null }
@@ -198,7 +214,47 @@ export type FileItem = {
 	createdAt: string
 	updatedAt: string
 	trashedAt: string | null
+	/** Renseignés par les listes de Fichiers (dossier, récents, recherche, favoris, étiquettes). */
+	favorite?: boolean
+	tags?: Tag[]
+	shared?: boolean
 }
+
+export type Tag = { id: string; name: string; color: string }
+export const TAG_COLORS = ['#0b5563', '#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#64748b']
+export type TreeFolder = FileItem & { folders: number; files: number }
+
+export type MyShare = {
+	id: string
+	itemId: string | null
+	parentId: string | null
+	itemType: 'file' | 'folder'
+	itemName: string
+	itemPath: string
+	size: number | null
+	mime: string | null
+	/** null pour un lien créé avant cette version (non recopiable). */
+	token: string | null
+	protected: boolean
+	expiresAt: string | null
+	createdAt: string
+	views: number
+	downloads: number
+	lastAccessAt: string | null
+	status: 'active' | 'expired' | 'revoked'
+	available: boolean
+}
+export const shareUrl = (token: string) => `${location.origin}/s/${token}`
+
+export type PublicItem = { id: string; kind: 'file' | 'folder'; name: string; size: number; mime: string | null; updatedAt: string }
+export type PublicShare = {
+	share: { name: string; type: 'file' | 'folder'; owner: string; expiresAt: string | null; protected: boolean }
+	item: PublicItem
+	path?: { id: string; name: string }[]
+	items?: PublicItem[]
+}
+export const publicFileUrl = (token: string, opts: { item?: string; k?: string; inline?: boolean }) =>
+	`/api/public/shares/${encodeURIComponent(token)}/content${qs({ item: opts.item, k: opts.k || undefined, inline: opts.inline ? '1' : undefined })}`
 
 export type MediaKind = 'photo' | 'video' | 'audio'
 export type MediaItem = FileItem & {

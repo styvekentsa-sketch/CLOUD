@@ -21,6 +21,7 @@ import { Downloads } from './pages/Downloads'
 import { Shares } from './pages/admin/Shares'
 import { Settings } from './pages/admin/Settings'
 import { Integrations } from './pages/admin/Integrations'
+import { PublicShare } from './pages/PublicShare'
 import './styles.css'
 import './admin.css'
 import './media.css'
@@ -63,6 +64,7 @@ createRoot(document.getElementById('root')!).render(
 					<Routes>
 						<Route path="/connexion" element={<Login />} />
 						<Route path="/inscription" element={<Register />} />
+						<Route path="/s/:token" element={<PublicShare />} />
 						<Route path="/login" element={<Navigate to="/connexion" replace />} />
 						<Route path="/tableau-de-bord" element={page(<Dashboard />)} />
 						<Route path="/tableau-de-bord/comptes" element={admin(<Users />)} />

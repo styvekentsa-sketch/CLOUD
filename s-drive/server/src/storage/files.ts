@@ -501,3 +501,41 @@ export async function emptyTrash(ownerId: string) {
 	const { rows } = await pool.query<{ id: string }>('SELECT id FROM files WHERE owner_id = $1 AND trashed_at IS NOT NULL', [ownerId])
 	return destroy(ownerId, rows.map((x) => x.id))
 }
+
+// --- Vues : favoris, étiquettes, arborescence ----------------------------------------------
+
+/** Éléments visibles (pas à la corbeille, ni dans un dossier à la corbeille) parmi `ids`. */
+export async function liveItems(ownerId: string, ids: string[]): Promise<Item[]> {
+	if (!ids.length) return []
+	const { rows } = await pool.query<Row>(
+		`WITH RECURSIVE dead AS (
+		   SELECT id FROM files WHERE owner_id = $1 AND trashed_at IS NOT NULL
+		   UNION SELECT f.id FROM files f JOIN dead d ON f.parent_id = d.id
+		 )
+		 SELECT * FROM files WHERE owner_id = $1 AND id = ANY($2::uuid[]) AND id NOT IN (SELECT id FROM dead)
+		  ORDER BY kind DESC, lower(name)`,
+		[ownerId, ids],
+	)
+	return rows.map(toItem)
+}
+
+/** Sous-dossiers d'un dossier, avec le nombre de sous-dossiers et de fichiers de chacun (arborescence). */
+export async function listFolders(ownerId: string, parentId: string | null) {
+	if (parentId !== null) await liveFolder(ownerId, parentId)
+	const { rows } = await pool.query<Row & { folders: string; files: string }>(
+		`SELECT f.*,
+		        (SELECT count(*) FROM files c WHERE c.parent_id = f.id AND c.trashed_at IS NULL AND c.kind = 'folder') AS folders,
+		        (SELECT count(*) FROM files c WHERE c.parent_id = f.id AND c.trashed_at IS NULL AND c.kind = 'file') AS files
+		   FROM files f
+		  WHERE f.owner_id = $1 AND f.parent_id IS NOT DISTINCT FROM $2 AND f.kind = 'folder' AND f.trashed_at IS NULL
+		  ORDER BY lower(f.name)`,
+		[ownerId, parentId],
+	)
+	return rows.map((r) => ({ ...toItem(r), folders: Number(r.folders), files: Number(r.files) }))
+}
+
+/** `id` est-il `ancestorId` lui-même ou un de ses descendants ? (dossiers partagés par lien) */
+export async function isWithin(ownerId: string, ancestorId: string, id: string): Promise<boolean> {
+	if (id === ancestorId) return true
+	return (await breadcrumb(ownerId, id)).some((p) => p.id === ancestorId)
+}
