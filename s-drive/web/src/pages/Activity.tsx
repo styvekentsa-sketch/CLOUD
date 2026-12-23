@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from 'react-router-dom'
 import { api, ApiError, type ActivityEntry, type ActivityFilter } from '../api'
 import { AppShell } from '../components/AppShell'
+import { useLive } from '../live'
 import {
 	IconActivity, IconAlert, IconEdit, IconKey, IconLink, IconLock, IconLogin, IconLogout, IconMove, IconRefresh, IconRestore, IconSearch,
 	IconShield, IconTrash, IconUpload, IconFolderPlus, IconUser,
@@ -155,7 +156,9 @@ export function Activity() {
 	}, [filter, term])
 	useEffect(() => { setItems(null); setOpen(new Set()); void load() }, [load])
 
-	// Nouveautés ajoutées en tête, sans perdre ce qui est déjà déroulé
+	// Nouveautés ajoutées en tête, sans perdre ce qui est déjà déroulé (en temps réel, et par sécurité à intervalle)
+	const tickRef = useRef<() => Promise<void>>(async () => {})
+	useLive('files', () => { void tickRef.current() })
 	useEffect(() => {
 		const tick = async () => {
 			if (document.hidden) return
@@ -171,6 +174,7 @@ export function Activity() {
 				})
 			} catch { /* prochain essai */ }
 		}
+		tickRef.current = tick
 		const t = setInterval(() => void tick(), REFRESH_MS)
 		return () => clearInterval(t)
 	}, [filter, term])

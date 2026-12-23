@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLive } from '../../live'
 import { useSearchParams } from 'react-router-dom'
 import { api, type SecurityEvent } from '../../api'
 import { IconExport, IconSearch } from '../../components/Icons'
@@ -43,6 +44,10 @@ export function Journal() {
 		return () => clearTimeout(t)
 	}, [q])
 
+	// Nouvel événement : la liste se met à jour seule
+	const [stamp, setStamp] = useState(0)
+	useLive('admin', () => setStamp((s) => s + 1))
+
 	useEffect(() => {
 		let alive = true
 		setLoading(true)
@@ -51,7 +56,7 @@ export function Journal() {
 			.catch(() => toast('Impossible de charger le journal.', 'critical'))
 			.finally(() => { if (alive) setLoading(false) })
 		return () => { alive = false }
-	}, [group, query, toast])
+	}, [group, query, toast, stamp])
 
 	const more = async () => {
 		if (next === null) return

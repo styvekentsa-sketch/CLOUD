@@ -79,8 +79,8 @@ export function Shares() {
 		return () => clearTimeout(t)
 	}, [q])
 
-	const list = useData(() => api.shares({ status, protection, q: query, sort, dir }), [status, protection, query, sort, dir], 60_000)
-	const stats = useData(() => api.shareStats(), [], 60_000)
+	const list = useData(() => api.shares({ status, protection, q: query, sort, dir }), [status, protection, query, sort, dir], 60_000, 'admin')
+	const stats = useData(() => api.shareStats(), [], 60_000, 'admin')
 	const shares = list.data?.shares ?? []
 	const st = stats.data
 

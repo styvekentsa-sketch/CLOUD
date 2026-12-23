@@ -6,6 +6,7 @@ import { config } from '../config.js'
 import { pool } from '../db.js'
 import { addChangeListener } from '../storage/changes.js'
 import { KEY_RE, THUMBS_DIR, UUID_RE, blobPath, thumbPath } from '../storage/layout.js'
+import { toUser } from '../security/live.js'
 
 // =============================================================================
 //  Médiathèque : analyse en arrière-plan des photos, vidéos et musiques (table media),
@@ -151,6 +152,8 @@ async function indexOne(t: Todo): Promise<void> {
 		await pool.query(`UPDATE media SET status = 'failed', error = $3, indexed_at = now() WHERE file_id = $1 AND storage_key = $2`,
 			[t.id, t.storage_key, (e as Error).message.slice(0, 200)])
 	}
+	// Temps réel : la vignette (ou la durée) apparaît dans Photos / Vidéos / Audio
+	toUser(t.owner_id, 'media')
 }
 
 let indexing = false

@@ -33,7 +33,7 @@ const same = (a: PlatformSettings, b: PlatformSettings) => JSON.stringify(a) ===
 // --- Invitations ------------------------------------------------------------------------
 function Invitations({ active }: { active: boolean }) {
 	const toast = useToast()
-	const { data, reload } = useData(() => api.invitations(), [])
+	const { data, reload } = useData(() => api.invitations(), [], 0, 'admin')
 	const [open, setOpen] = useState(false)
 	const [email, setEmail] = useState('')
 	const [note, setNote] = useState('')

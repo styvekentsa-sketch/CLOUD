@@ -20,7 +20,7 @@ export async function liveRoutes(app: FastifyInstance): Promise<void> {
 	app.get('/api/me/stream', async (req, reply) => {
 		const me = await currentUser(req)
 		if (!me) return reply.code(401).send({ error: 'unauthenticated' })
-		const keys = [`user:${me.id}`, ...(me.role === 'admin' ? ['admins'] : [])]
+		const keys = [`user:${me.id}`, 'all', ...(me.role === 'admin' ? ['admins'] : [])]
 		// Signe de vie : la session doit rester ouverte (déconnexion, compte désactivé → flux coupé)
 		openStream(reply, keys, async () => (await currentUser(req))?.id === me.id)
 	})

@@ -13,6 +13,7 @@ import { ActionMenu, Dialog, useToast, type MenuAction } from '../components/ui'
 import { STORAGE_EVENT, UploadPanel, downloadFile as download, readEntry, storageChanged, useUploads } from '../components/uploads'
 import { ago, bytes, dateTime } from '../format'
 import { ShareDialog, SharesView, TagChip, TagsDialog, TagsView, TreeView } from './FilesViews'
+import { useLive } from '../live'
 
 // =============================================================================
 //  « Fichiers » : navigation dans les dossiers, envoi (bouton ou glisser-déposer,
@@ -67,12 +68,13 @@ function FilesNavigation() {
 /** Espace de l'utilisateur, en bas de la navigation (mis à jour après chaque envoi / suppression). */
 function MyStorage() {
 	const [s, setS] = useState<{ used: number; quota: number | null } | null>(null)
+	const load = useCallback(() => { api.myStorage().then(setS).catch(() => setS(null)) }, [])
+	useLive('files', load)
 	useEffect(() => {
-		const load = () => api.myStorage().then(setS).catch(() => setS(null))
-		void load()
+		load()
 		window.addEventListener(STORAGE_EVENT, load)
 		return () => window.removeEventListener(STORAGE_EVENT, load)
-	}, [])
+	}, [load])
 	return (
 		<div className="nav-entry nav-entry--static nav-storage">
 			<IconPie />
@@ -304,6 +306,8 @@ export function Files({ title = 'Tous les fichiers' }: { title?: string }) {
 	const [loadError, setLoadError] = useState('')
 	const [tick, setTick] = useState(0)
 	const reload = useCallback(() => setTick((t) => t + 1), [])
+	// Changement fait ailleurs (autre onglet, téléphone, application Windows, lecteur réseau…) : liste à jour
+	useLive('files', reload)
 
 	const [renaming, setRenaming] = useState<FileItem | null>(null)
 	const [creating, setCreating] = useState(false)

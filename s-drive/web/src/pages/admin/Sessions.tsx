@@ -7,7 +7,7 @@ import { AdminLayout, PageHeader } from './AdminLayout'
 
 export function Sessions() {
 	const toast = useToast()
-	const { data, loading, reload, error } = useData(() => api.sessions(), [], 30_000)
+	const { data, loading, reload, error } = useData(() => api.sessions(), [], 60_000, 'admin')
 	const sessions = data?.sessions ?? []
 	const people = new Set(sessions.map((s) => s.user.id)).size
 	const online = sessions.filter((s) => s.online).length

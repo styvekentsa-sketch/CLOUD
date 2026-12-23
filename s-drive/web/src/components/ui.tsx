@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { IconAlert, IconX } from './Icons'
+import { useLive, type LiveType } from '../live'
 
 // --- Pastilles d'état : toujours icône + texte, jamais la couleur seule ----------
 export type Tone = 'good' | 'warning' | 'critical' | 'neutral' | 'info'
@@ -230,6 +231,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 		setToasts((t) => [...t, { id, text, tone }])
 		setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'critical' ? 7000 : 4000)
 	}, [])
+	// Nouvelle version de S-Drive déployée : prévenir avant le rechargement automatique
+	useEffect(() => {
+		const on = () => push('Nouvelle version de S-Drive : mise à jour automatique…')
+		window.addEventListener('sdrive:update', on)
+		return () => window.removeEventListener('sdrive:update', on)
+	}, [push])
 	return (
 		<ToastContext.Provider value={push}>
 			{children}
@@ -248,7 +255,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export const useToast = () => useContext(ToastContext)
 
 // --- Chargement de données : garde l'affichage précédent pendant l'actualisation ----
-export function useData<T>(load: () => Promise<T>, deps: unknown[], refreshMs = 0) {
+/** Données chargées par load ; relues toutes les refreshMs et dès que le serveur signale du nouveau (live). */
+export function useData<T>(load: () => Promise<T>, deps: unknown[], refreshMs = 0, live?: LiveType | LiveType[]) {
 	const [data, setData] = useState<T | null>(null)
 	const [error, setError] = useState('')
 	const [loading, setLoading] = useState(true)
@@ -270,6 +278,7 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[], refreshMs = 
 		return () => clearInterval(t)
 	}, [refreshMs])
 	const reload = useCallback(() => setStamp((s) => s + 1), [])
+	useLive(live ?? 'admin', reload, !!live)
 	return { data, error, loading, reload, loadedAt, setData }
 }
 

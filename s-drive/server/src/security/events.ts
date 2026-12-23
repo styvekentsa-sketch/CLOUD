@@ -1,7 +1,7 @@
 import type { FastifyRequest } from 'fastify'
 import { pool } from '../db.js'
 import { config } from '../config.js'
-import { publish } from './live.js'
+import { publish, toAdmins, toUser } from './live.js'
 
 // Journal de sécurité : chaque action sensible laisse une trace consultable
 // par les administrateurs (Tableau de bord > Journal de sécurité).
@@ -39,6 +39,8 @@ export type EventType =
 	| 'integration.connect'
 	| 'integration.disconnect'
 
+const ACCOUNT_EVENTS = new Set<EventType>(['user.update', 'sessions.revoke', 'session.revoke', 'password.change', 'password.reset', 'app_password.create', 'app_password.revoke'])
+
 export async function logEvent(
 	req: FastifyRequest | null,
 	type: EventType,
@@ -58,6 +60,10 @@ export async function logEvent(
 		)
 		// Temps réel : la personne concernée voit la notification sans recharger la page
 		if (opts.userId) publish(`user:${opts.userId}`, { type: 'notifications' })
+		// Administration : journal, sessions, comptes… à jour sur les pages ouvertes
+		toAdmins('admin')
+		// Compte modifié (rôle, désactivation, sessions fermées…) : ses pages se mettent à jour
+		if (opts.userId && ACCOUNT_EVENTS.has(type)) toUser(opts.userId, 'account')
 		// Demandes « mot de passe oublié » : cloche et page des administrateurs
 		if (type.startsWith('password_reset.') || type === 'password.reset') {
 			publish('admins', { type: 'notifications' })

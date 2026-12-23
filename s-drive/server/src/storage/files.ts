@@ -9,6 +9,7 @@ import { pool } from '../db.js'
 import { BLOBS_DIR, TMP_DIR, blobPath, thumbPath } from './layout.js'
 import { assertUploadAllowed, releaseSpace } from './quota.js'
 import { announceChange, watched, type ChangeType, type PathEntry } from './changes.js'
+import { toAdmins, toUser } from '../security/live.js'
 
 // =============================================================================
 //  Service « fichiers » : seule porte d'entrée vers les fichiers et dossiers d'un
@@ -98,6 +99,9 @@ async function siblingByName(ownerId: string, parentId: string | null, name: str
 
 /** Prévient les applications reliées (webhooks) ; sans effet si personne ne suit ce compte. */
 async function announce(type: ChangeType, r: Pick<Row, 'id' | 'kind' | 'name' | 'size' | 'mime' | 'owner_id'>, previousPath?: PathEntry[]): Promise<void> {
+	// Temps réel : les pages ouvertes du propriétaire (et l'administration) se mettent à jour
+	toUser(r.owner_id, 'files')
+	toAdmins('admin')
 	if (!(await watched(r.owner_id))) return
 	await announceChange({
 		ownerId: r.owner_id, type, previousPath, path: await breadcrumb(r.owner_id, r.id),
@@ -445,6 +449,8 @@ export async function restoreItem(ownerId: string, id: string): Promise<Item> {
 /** Suppression définitive d'éléments à la corbeille (et de leur contenu) ; libère le quota. */
 async function destroy(ownerId: string, rootIds: string[]): Promise<{ items: number; bytes: number }> {
 	if (!rootIds.length) return { items: 0, bytes: 0 }
+	toUser(ownerId, 'files')
+	toAdmins('admin')
 	// Chemins relevés avant la suppression (introuvables après)
 	const gone: { row: Row; path: PathEntry[] }[] = []
 	if (await watched(ownerId)) {

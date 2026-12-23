@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type MediaItem, type MediaKind } from '../../api'
+import { useLive } from '../../live'
 
 /** Médiathèque chargée au fil du défilement ; relue tant que des vignettes sont en préparation. */
 export function useMedia(kind: MediaKind) {
@@ -55,6 +56,8 @@ export function useMedia(kind: MediaKind) {
 	}, [kind, next])
 
 	useEffect(() => { void reload() }, [reload])
+	// Nouveau fichier (autre appareil) ou analyse terminée : la galerie se met à jour seule
+	useLive(['files', 'media'], () => { void reload() })
 	useEffect(() => {
 		if (!items?.some((i) => !i.ready)) return
 		const t = setTimeout(() => void reload(), 3000)

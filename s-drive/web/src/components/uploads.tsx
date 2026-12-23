@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { api, ApiError, fileUrl, uploadFile } from '../api'
 import { IconX } from './Icons'
 import { useToast } from './ui'
+import { setBusyCheck } from '../live'
 
 // Envois de fichiers (Fichiers, Photos, Vidéos, Audio) : file d'attente, progression, dossiers créés au besoin.
 
@@ -39,6 +40,10 @@ export async function readEntry(entry: FileSystemEntry, dir: string[], out: { fi
 	}
 }
 
+// Envois en cours dans cet onglet : une nouvelle version de S-Drive attend qu'ils soient finis
+let activeUploads = 0
+setBusyCheck(() => activeUploads > 0)
+
 export function useUploads(onFileDone: () => void) {
 	const [uploads, setUploads] = useState<Upload[]>([])
 	const queue = useRef<(Job & { key: number })[]>([])
@@ -71,6 +76,7 @@ export function useUploads(onFileDone: () => void) {
 	const pump = useCallback(async () => {
 		if (running.current) return
 		running.current = true
+		activeUploads++
 		while (queue.current.length) {
 			const job = queue.current.shift()!
 			try {
@@ -92,6 +98,7 @@ export function useUploads(onFileDone: () => void) {
 			}
 		}
 		running.current = false
+		activeUploads--
 		folderCache.current.clear()
 		storageChanged()
 	}, [ensureFolders, onFileDone, toast])

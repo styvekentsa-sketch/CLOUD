@@ -238,7 +238,7 @@ export function Users() {
 
 	const { data, loading, reload, error } = useData(
 		() => api.adminUsers({ q: query, role, status, presence, sort, dir }),
-		[query, role, status, presence, sort, dir], 60_000)
+		[query, role, status, presence, sort, dir], 60_000, 'admin')
 	const users = data?.users ?? []
 
 	const sortBy = (s: Sort) => {

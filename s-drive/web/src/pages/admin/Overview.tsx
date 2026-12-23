@@ -57,12 +57,12 @@ export function Overview() {
 	}
 
 	// Données (toutes les sources en parallèle, actualisées chaque minute)
-	const overview = useData(() => api.overview(days), [days], REFRESH_MS)
-	const users = useData(() => api.adminUsers(), [], REFRESH_MS)
-	const events = useData(() => api.events({ limit: 8 }), [], REFRESH_MS)
-	const system = useData(() => api.system(), [], REFRESH_MS)
-	const storage = useData(() => api.storage(), [], REFRESH_MS)
-	const shares = useData(() => api.shareStats(), [], REFRESH_MS)
+	const overview = useData(() => api.overview(days), [days], REFRESH_MS, 'admin')
+	const users = useData(() => api.adminUsers(), [], REFRESH_MS, 'admin')
+	const events = useData(() => api.events({ limit: 8 }), [], REFRESH_MS, 'admin')
+	const system = useData(() => api.system(), [], REFRESH_MS, 'admin')
+	const storage = useData(() => api.storage(), [], REFRESH_MS, 'admin')
+	const shares = useData(() => api.shareStats(), [], REFRESH_MS, 'admin')
 	const reloadAll = () => { overview.reload(); users.reload(); events.reload(); system.reload(); storage.reload(); shares.reload() }
 	const loading = overview.loading || users.loading || events.loading || system.loading || storage.loading || shares.loading
 

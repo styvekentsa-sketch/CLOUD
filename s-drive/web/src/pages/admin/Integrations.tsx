@@ -131,7 +131,7 @@ function Activity({ integration, stamp }: { integration: Integration; stamp: num
 // --- Page ------------------------------------------------------------------------------------
 export function Integrations() {
 	const toast = useToast()
-	const { data, error, reload } = useData(() => api.integrations(), [], 30_000)
+	const { data, error, reload } = useData(() => api.integrations(), [], 30_000, 'admin')
 	const [stamps, setStamps] = useState<Record<string, number>>({})
 	const live = useLive((id) => { reload(); setStamps((s) => ({ ...s, [id]: (s[id] ?? 0) + 1 })) })
 	const [creating, setCreating] = useState(false)

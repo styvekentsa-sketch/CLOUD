@@ -47,7 +47,7 @@ function useApiLatency() {
 const tone = (ms: number, ok: number, warn: number): Tone => (ms < ok ? 'good' : ms < warn ? 'warning' : 'critical')
 
 export function System() {
-	const { data: s, reload, loading } = useData(() => api.system(), [], 30_000)
+	const { data: s, reload, loading } = useData(() => api.system(), [], 30_000, 'admin')
 	const latency = useApiLatency()
 
 	return (

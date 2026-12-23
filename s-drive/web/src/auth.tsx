@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { api, ApiError, type ServerConfig, type User } from './api'
 import { MaintenanceScreen } from './components/MaintenanceScreen'
 import { applyPrefs, resetLocalPrefs, withDefaults } from './prefs'
+import { useLive } from './live'
 
 type AuthState = {
 	user: User | null
@@ -103,6 +104,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		setMaintenance({ blocked: false, message: '' })
 		resetLocalPrefs() // appareil partagé : la personne suivante n’hérite pas de vos réglages
 	}, [])
+
+	// --- Temps réel ---
+	// Paramètres de la plateforme modifiés (inscriptions, maintenance…) : appliqués tout de suite.
+	// Maintenance activée : les non-administrateurs basculent sur l’écran de maintenance ;
+	// désactivée : ils retrouvent leur page sans rien faire.
+	useLive('settings', () => {
+		void refreshConfig()
+		api.me().then(({ user: u }) => { setUser(u); setMaintenance({ blocked: false, message: '' }) }).catch((e) => {
+			if (isMaintenance(e)) setMaintenance({ blocked: true, message: (e as ApiError).message })
+		})
+	}, !!user || maintenance.blocked)
+	// Compte modifié (nom, rôle, préférences, sessions fermées, compte désactivé…)
+	useLive('account', () => {
+		api.me().then(({ user: u }) => setUser(u)).catch((e) => {
+			if (e instanceof ApiError && e.status === 401) setUser(null)
+		})
+		api.preferences().then(({ preferences }) => applyPrefs(withDefaults(preferences))).catch(() => {})
+	}, !!user)
 
 	const value = useMemo(
 		() => ({ user, config, loading, maintenance, setUser, logout, refreshConfig, retry, loggedOutNotice, clearLoggedOutNotice }),

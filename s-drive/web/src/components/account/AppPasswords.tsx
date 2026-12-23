@@ -4,6 +4,7 @@ import { ago, dateTime } from '../../format'
 import { Field } from '../Guest'
 import { IconKey, IconTrash } from '../Icons'
 import { useToast } from '../ui'
+import { useLive } from '../../live'
 
 /**
  * « Appareils et applications » : mots de passe d'application pour le lecteur réseau
@@ -20,6 +21,8 @@ export function AppPasswords() {
 
 	const load = () => api.appPasswords().then((r) => setList(r.appPasswords)).catch(() => setList([]))
 	useEffect(() => { void load() }, [])
+	// Créé ou révoqué depuis un autre appareil : liste à jour
+	useLive('account', () => { void load() })
 
 	const create = async (e: FormEvent) => {
 		e.preventDefault()

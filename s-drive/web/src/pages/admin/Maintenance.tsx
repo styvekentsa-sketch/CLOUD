@@ -235,7 +235,7 @@ function OrphansCard({ m, onDone }: { m: MaintenanceInfo; onDone: () => void }) 
 }
 
 export function StorageMaintenance() {
-	const { data: m, reload, error } = useData(() => api.maintenance(), [], 60_000)
+	const { data: m, reload, error } = useData(() => api.maintenance(), [], 60_000, 'admin')
 	if (error) return <p className="form-error" role="alert">{error}</p>
 	if (!m) return <p className="muted">Chargement de la maintenance…</p>
 	return (

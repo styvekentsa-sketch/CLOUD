@@ -23,6 +23,7 @@ import { publicShareRoutes } from './routes/publicShares.js'
 import { passwordResetRoutes } from './routes/passwordResets.js'
 import { liveRoutes } from './routes/live.js'
 import { withSource, type Source } from './storage/changes.js'
+import { toAdmins, toAll, toUser } from './security/live.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
 	const app = Fastify({
@@ -100,6 +101,22 @@ export async function buildApp(): Promise<FastifyInstance> {
 	app.addHook('onSend', async (_req, reply) => {
 		reply.header('X-Content-Type-Options', 'nosniff')
 		if (!reply.hasHeader('Cache-Control')) reply.header('Cache-Control', 'no-store')
+	})
+
+	// Temps réel : toute modification réussie met à jour les pages ouvertes concernées
+	// (les autres onglets et appareils de la personne, l'administration, voire tout le monde).
+	app.addHook('onResponse', async (req, reply) => {
+		if (['GET', 'HEAD', 'OPTIONS', 'PROPFIND'].includes(req.method) || reply.statusCode >= 400) return
+		const url = req.url.split('?')[0]
+		const me = req.sdUser
+		if (url.startsWith('/api/admin/settings')) { toAll('settings'); toAdmins('admin'); return }
+		if (url.startsWith('/api/admin/maintenance')) { toAll('files'); toAdmins('admin'); return }
+		if (url.startsWith('/api/admin/')) { toAdmins('admin'); return }
+		if (!me) return
+		if (/^\/api\/(files|shares|tags|sync)(\/|$)/.test(url)) toUser(me.id, 'files')
+		else if (url.startsWith('/api/me') || url.startsWith('/api/app-passwords') || url.startsWith('/api/avatars')) toUser(me.id, 'account')
+		else if (url.startsWith('/api/media')) toUser(me.id, 'media')
+		toAdmins('admin')
 	})
 
 	app.setErrorHandler((err, req, reply) => {
