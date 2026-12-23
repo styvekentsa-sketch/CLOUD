@@ -283,6 +283,40 @@ const migrations: string[] = [
 		SELECT owner_id, 'file.created', id, kind, name, size, created_at FROM files
 		 WHERE kind = 'file' AND created_at > now() - interval '180 days' ORDER BY created_at;
 	`,
+
+	// 12 — Fichiers : favoris, étiquettes, et liens de partage reliés à l'élément partagé.
+	// Le jeton d'un lien reste vérifié par empreinte ; il est aussi gardé chiffré (AES-GCM,
+	// clé hors base) pour que le propriétaire puisse recopier son lien.
+	`
+	CREATE TABLE file_favorites (
+		owner_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		file_id     uuid NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+		created_at  timestamptz NOT NULL DEFAULT now(),
+		PRIMARY KEY (owner_id, file_id)
+	);
+	CREATE INDEX file_favorites_file_idx ON file_favorites (file_id);
+
+	CREATE TABLE tags (
+		id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+		owner_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		name        text NOT NULL,
+		color       text NOT NULL DEFAULT '#0b5563',
+		created_at  timestamptz NOT NULL DEFAULT now()
+	);
+	CREATE UNIQUE INDEX tags_owner_name_idx ON tags (owner_id, lower(name));
+
+	CREATE TABLE file_tags (
+		tag_id      uuid NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+		file_id     uuid NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+		created_at  timestamptz NOT NULL DEFAULT now(),
+		PRIMARY KEY (tag_id, file_id)
+	);
+	CREATE INDEX file_tags_file_idx ON file_tags (file_id);
+
+	ALTER TABLE shares ADD COLUMN item_id uuid REFERENCES files(id) ON DELETE SET NULL;
+	ALTER TABLE shares ADD COLUMN token_sealed text;
+	CREATE INDEX shares_item_idx ON shares (item_id);
+	`,
 ]
 
 export async function migrate(): Promise<void> {
