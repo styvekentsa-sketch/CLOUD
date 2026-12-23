@@ -161,6 +161,12 @@ export const api = {
 	restoreFile: (id: string) => request<FileItem>('POST', `/api/files/${encodeURIComponent(id)}/restore`),
 	deleteForever: (id: string) => request<{ items: number; bytes: number }>('DELETE', `/api/files/${encodeURIComponent(id)}/forever`),
 	emptyTrash: () => request<{ items: number; bytes: number }>('DELETE', '/api/files/trash'),
+	requestPasswordReset: (login: string) => request<{ request: string }>('POST', '/api/auth/password-reset', { login }),
+	passwordResetStatus: (token: string) => request<{ status: ResetStatus; displayName?: string; username?: string; via?: 'request' | 'link' }>('POST', '/api/auth/password-reset/status', { token }),
+	completePasswordReset: (token: string, password: string) => request<{ ok: true; username: string }>('POST', '/api/auth/password-reset/complete', { token, password }),
+	passwordResets: (status: 'pending' | 'all') => request<{ requests: PasswordResetRequest[] }>('GET', `/api/admin/password-resets${qs({ status })}`),
+	approvePasswordReset: (id: string) => request<{ token: string }>('POST', `/api/admin/password-resets/${encodeURIComponent(id)}/approve`),
+	rejectPasswordReset: (id: string) => request<{ ok: true }>('POST', `/api/admin/password-resets/${encodeURIComponent(id)}/reject`),
 	favorites: () => request<{ items: FileItem[] }>('GET', '/api/files/favorites'),
 	setFavorite: (id: string, favorite: boolean) => request<{ ok: true }>('PUT', `/api/files/${encodeURIComponent(id)}/favorite`, { favorite }),
 	folderTree: (parent: string | null) => request<{ items: TreeFolder[] }>('GET', `/api/files/folders${qs({ parent: parent ?? 'root' })}`),
@@ -193,7 +199,7 @@ export type Contact = {
 
 export type AppNotification = {
 	id: string
-	kind: 'new_device' | 'login_failures' | 'password_changed' | 'sessions_revoked' | 'account_changed' | 'storage'
+	kind: 'new_device' | 'login_failures' | 'password_changed' | 'sessions_revoked' | 'account_changed' | 'storage' | 'password_reset' | 'reset_request'
 	tone: 'info' | 'warning' | 'critical'
 	title: string
 	text: string
@@ -255,6 +261,23 @@ export type PublicShare = {
 }
 export const publicFileUrl = (token: string, opts: { item?: string; k?: string; inline?: boolean }) =>
 	`/api/public/shares/${encodeURIComponent(token)}/content${qs({ item: opts.item, k: opts.k || undefined, inline: opts.inline ? '1' : undefined })}`
+
+export type ResetStatus = 'pending' | 'approved' | 'rejected' | 'used' | 'cancelled' | 'expired'
+export type PasswordResetRequest = {
+	id: string
+	status: ResetStatus
+	ip: string | null
+	userAgent: string | null
+	createdAt: string
+	decidedAt: string | null
+	decidedBy: string | null
+	expiresAt: string
+	usedAt: string | null
+	/** Lien à usage unique (demande validée, encore utilisable). */
+	token: string | null
+	user: { id: string; username: string; displayName: string; email: string; status: 'active' | 'disabled' }
+}
+export const resetUrl = (token: string) => `${location.origin}/mot-de-passe/${token}`
 
 export type MediaKind = 'photo' | 'video' | 'audio'
 export type MediaItem = FileItem & {

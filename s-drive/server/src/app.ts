@@ -20,6 +20,8 @@ import { activityRoutes } from './routes/activity.js'
 import { organizeRoutes } from './routes/organize.js'
 import { myShareRoutes } from './routes/myShares.js'
 import { publicShareRoutes } from './routes/publicShares.js'
+import { passwordResetRoutes } from './routes/passwordResets.js'
+import { liveRoutes } from './routes/live.js'
 import { withSource, type Source } from './storage/changes.js'
 
 export async function buildApp(): Promise<FastifyInstance> {
@@ -130,6 +132,8 @@ export async function buildApp(): Promise<FastifyInstance> {
 	await app.register(organizeRoutes)
 	await app.register(myShareRoutes)
 	await app.register(publicShareRoutes)
+	await app.register(passwordResetRoutes)
+	await app.register(liveRoutes)
 	await app.register(apiV1Routes)
 	return app
 }

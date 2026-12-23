@@ -22,6 +22,8 @@ import { Shares } from './pages/admin/Shares'
 import { Settings } from './pages/admin/Settings'
 import { Integrations } from './pages/admin/Integrations'
 import { PublicShare } from './pages/PublicShare'
+import { ForgotPassword, ResetWithLink } from './pages/ForgotPassword'
+import { PasswordResets } from './pages/admin/PasswordResets'
 import './styles.css'
 import './admin.css'
 import './media.css'
@@ -64,10 +66,13 @@ createRoot(document.getElementById('root')!).render(
 					<Routes>
 						<Route path="/connexion" element={<Login />} />
 						<Route path="/inscription" element={<Register />} />
+						<Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
+						<Route path="/mot-de-passe/:token" element={<ResetWithLink />} />
 						<Route path="/s/:token" element={<PublicShare />} />
 						<Route path="/login" element={<Navigate to="/connexion" replace />} />
 						<Route path="/tableau-de-bord" element={page(<Dashboard />)} />
 						<Route path="/tableau-de-bord/comptes" element={admin(<Users />)} />
+						<Route path="/tableau-de-bord/mots-de-passe" element={admin(<PasswordResets />)} />
 						<Route path="/tableau-de-bord/sessions" element={admin(<Sessions />)} />
 						<Route path="/tableau-de-bord/partages" element={admin(<Shares />)} />
 						<Route path="/tableau-de-bord/integrations" element={admin(<Integrations />)} />

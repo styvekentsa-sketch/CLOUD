@@ -9,6 +9,8 @@ import {
 	IconSearch, IconSettings, IconShield, IconUser, IconVideo, IconX,
 } from './Icons'
 import { APPS } from './AppShell'
+import { useToast } from './ui'
+import { useLive } from '../live'
 
 // =============================================================================
 //  Boutons de la barre du haut : recherche globale, notifications, contacts.
@@ -180,18 +182,35 @@ const TONE_ICON: Record<AppNotification['kind'], ReactNode> = {
 	sessions_revoked: <IconShield size={20} />,
 	account_changed: <IconUser size={20} />,
 	storage: <IconAlert size={20} />,
+	password_reset: <IconKey size={20} />,
+	reset_request: <IconKey size={20} />,
 }
 
 export function NotificationsButton() {
 	const p = usePanel()
 	const navigate = useNavigate()
 	const [data, setData] = useState<{ items: AppNotification[]; unread: number } | null>(null)
-	const load = useCallback(() => api.notifications().then(setData).catch(() => {}), [])
+	const toast = useToast()
+	// Notifications déjà vues dans cet onglet : seules les nouvelles s'affichent en bulle
+	const seen = useRef<Set<string> | null>(null)
+	const load = useCallback(() => api.notifications().then((d) => {
+		setData(d)
+		const first = seen.current === null
+		const known = seen.current ?? new Set<string>()
+		const fresh = d.items.filter((n) => n.unread && !known.has(n.id))
+		for (const n of d.items) known.add(n.id)
+		seen.current = known
+		if (!first) {
+			for (const n of fresh.slice(0, 3)) toast(`🔔 ${n.title}`, n.tone === 'critical' ? 'critical' : 'good')
+		}
+	}).catch(() => {}), [toast])
 
-	// Chargement au démarrage puis toutes les 2 minutes (pastille à jour)
+	// Chargement au démarrage, puis en temps réel dès que le serveur signale du nouveau
+	// (et toutes les 5 minutes par sécurité, ex. alerte de stockage qui n'est pas un événement)
+	useLive('notifications', () => { void load() })
 	useEffect(() => {
 		void load()
-		const t = setInterval(load, 120_000)
+		const t = setInterval(load, 300_000)
 		return () => clearInterval(t)
 	}, [load])
 

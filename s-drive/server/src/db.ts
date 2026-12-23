@@ -317,6 +317,29 @@ const migrations: string[] = [
 	ALTER TABLE shares ADD COLUMN token_sealed text;
 	CREATE INDEX shares_item_idx ON shares (item_id);
 	`,
+
+	// 13 — mot de passe oublié : demande validée par un administrateur. Deux secrets, jamais
+	// stockés en clair : celui gardé par le navigateur qui a fait la demande, et le lien à usage
+	// unique remis par l'administrateur (aussi gardé chiffré pour qu'il puisse le recopier).
+	`
+	CREATE TABLE password_resets (
+		id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+		user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		request_hash  text NOT NULL UNIQUE,
+		link_hash     text UNIQUE,
+		link_sealed   text,
+		status        text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'used', 'cancelled')),
+		ip            text,
+		user_agent    text,
+		created_at    timestamptz NOT NULL DEFAULT now(),
+		decided_at    timestamptz,
+		decided_by    uuid REFERENCES users(id) ON DELETE SET NULL,
+		expires_at    timestamptz NOT NULL,
+		used_at       timestamptz
+	);
+	CREATE INDEX password_resets_user_idx ON password_resets (user_id, created_at DESC);
+	CREATE INDEX password_resets_status_idx ON password_resets (status, created_at DESC);
+	`,
 ]
 
 export async function migrate(): Promise<void> {

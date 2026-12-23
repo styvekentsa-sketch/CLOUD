@@ -11,7 +11,7 @@ const ONLINE_MS = 5 * 60 * 1000
 
 type Notification = {
 	id: string
-	kind: 'new_device' | 'login_failures' | 'password_changed' | 'sessions_revoked' | 'account_changed' | 'storage'
+	kind: 'new_device' | 'login_failures' | 'password_changed' | 'sessions_revoked' | 'account_changed' | 'storage' | 'password_reset' | 'reset_request'
 	tone: 'info' | 'warning' | 'critical'
 	title: string
 	text: string
@@ -72,7 +72,7 @@ export async function peopleRoutes(app: FastifyInstance): Promise<void> {
 				`SELECT e.id, e.type, e.ip, e.user_agent, e.meta, e.created_at, e.actor_id, a.display_name AS actor_name
 				   FROM events e LEFT JOIN users a ON a.id = e.actor_id
 				  WHERE e.user_id = $1 AND e.created_at > now() - interval '30 days'
-				    AND e.type IN ('login.success', 'login.failure', 'password.change', 'sessions.revoke', 'session.revoke', 'user.update')
+				    AND e.type IN ('login.success', 'login.failure', 'password.change', 'sessions.revoke', 'session.revoke', 'user.update', 'password.reset')
 				  ORDER BY e.id DESC LIMIT 200`,
 				[me.id],
 			),
@@ -117,6 +117,10 @@ export async function peopleRoutes(app: FastifyInstance): Promise<void> {
 					list.push({ id: `e${e.id}`, kind: 'password_changed', tone: 'info', title: 'Mot de passe modifié',
 						text: `Depuis ${device(e.user_agent)}. Vos autres appareils ont été déconnectés.`, at: at.toISOString() })
 					break
+				case 'password.reset':
+					list.push({ id: `e${e.id}`, kind: 'password_reset', tone: 'info', title: 'Mot de passe réinitialisé',
+						text: `Nouveau mot de passe choisi après validation par un administrateur, depuis ${device(e.user_agent)}. Tous vos appareils ont été déconnectés.`, at: at.toISOString() })
+					break
 				case 'sessions.revoke':
 				case 'session.revoke':
 					if (e.actor_id && e.actor_id !== me.id) {
@@ -144,6 +148,18 @@ export async function peopleRoutes(app: FastifyInstance): Promise<void> {
 				title: `${plural(g.count, 'tentative')} de connexion échouée${g.count > 1 ? 's' : ''}`,
 				text: `Mot de passe incorrect pour votre compte, depuis ${plural(g.ips.size, 'adresse')} (${[...g.ips].slice(0, 3).join(', ')}). Si ce n’était pas vous, choisissez un mot de passe plus solide.`,
 				at: g.last.toISOString() })
+		}
+
+		// Administrateurs : demandes « mot de passe oublié » à traiter (état actuel)
+		if (me.role === 'admin') {
+			const { rows: pending } = await pool.query(
+				`SELECT r.id, r.created_at, r.ip, u.display_name, u.username FROM password_resets r JOIN users u ON u.id = r.user_id
+				  WHERE r.status = 'pending' AND r.expires_at > now() AND r.user_id <> $1 ORDER BY r.created_at DESC LIMIT 20`, [me.id])
+			for (const r of pending) {
+				list.push({ id: `pr${r.id}`, kind: 'reset_request', tone: 'warning', title: 'Mot de passe oublié : validation demandée',
+					text: `${r.display_name} (@${r.username}) demande à réinitialiser son mot de passe, depuis l’adresse ${r.ip ?? 'inconnue'}. Vérifiez que c’est bien cette personne avant de valider.`,
+					at: new Date(r.created_at).toISOString(), link: '/tableau-de-bord/mots-de-passe' })
+			}
 		}
 
 		// Stockage presque plein (≥ 80 %) : état actuel, pas un événement

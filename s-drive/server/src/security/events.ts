@@ -1,6 +1,7 @@
 import type { FastifyRequest } from 'fastify'
 import { pool } from '../db.js'
 import { config } from '../config.js'
+import { publish } from './live.js'
 
 // Journal de sécurité : chaque action sensible laisse une trace consultable
 // par les administrateurs (Tableau de bord > Journal de sécurité).
@@ -25,6 +26,10 @@ export type EventType =
 	| 'invitation.revoke'
 	| 'password.change'
 	| 'password.change_failed'
+	| 'password_reset.request'
+	| 'password_reset.approve'
+	| 'password_reset.reject'
+	| 'password.reset'
 	| 'app_password.create'
 	| 'app_password.revoke'
 	| 'integration.create'
@@ -51,6 +56,13 @@ export async function logEvent(
 				JSON.stringify(opts.meta ?? {}),
 			],
 		)
+		// Temps réel : la personne concernée voit la notification sans recharger la page
+		if (opts.userId) publish(`user:${opts.userId}`, { type: 'notifications' })
+		// Demandes « mot de passe oublié » : cloche et page des administrateurs
+		if (type.startsWith('password_reset.') || type === 'password.reset') {
+			publish('admins', { type: 'notifications' })
+			publish('admins', { type: 'password-resets' })
+		}
 	} catch (e) {
 		// Le journal ne doit jamais empêcher une connexion : on signale et on continue
 		req?.log.error({ err: e }, 'journal de sécurité indisponible')

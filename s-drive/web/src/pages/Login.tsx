@@ -10,17 +10,16 @@ export function Login() {
 	const { user, config, setUser, loggedOutNotice, clearLoggedOutNotice } = useAuth()
 	const navigate = useNavigate()
 	const location = useLocation()
-	const state = location.state as { from?: string } | null
+	const state = location.state as { from?: string; login?: string } | null
 	// Après connexion : la page demandée, sinon la page d’accueil choisie dans les paramètres personnels
 	const from = state?.from ?? (localPrefs().display.startPage === 'files' ? '/fichiers' : '/tableau-de-bord')
 
-	const [login, setLogin] = useState('')
+	const [login, setLogin] = useState(state?.login ?? '')
 	const [password, setPassword] = useState('')
 	const [remember, setRemember] = useState(true)
 	const [error, setError] = useState('')
 	const [wait, setWait] = useState(0)
 	const [busy, setBusy] = useState(false)
-	const [forgot, setForgot] = useState(false)
 
 	// Compte à rebours après trop de tentatives
 	useEffect(() => {
@@ -90,15 +89,7 @@ export function Login() {
 					<span>{busy ? 'Connexion…' : 'Se connecter'}</span>
 				</button>
 
-				<button type="button" className="link-button" onClick={() => setForgot((f) => !f)} aria-expanded={forgot}>
-					Mot de passe oublié ?
-				</button>
-				{forgot && (
-					<p className="guest-note">
-						Demandez à l’administrateur de S-Drive de réinitialiser votre mot de passe.
-						(La réinitialisation par e-mail arrivera dans une prochaine version.)
-					</p>
-				)}
+				<Link to="/mot-de-passe-oublie" state={{ login }} className="link-button">Mot de passe oublié ?</Link>
 
 				{config?.registrationMode === 'open' && !config.maintenance.enabled && (
 					<Link to="/inscription" className="btn btn-secondary btn-wide">S'inscrire</Link>

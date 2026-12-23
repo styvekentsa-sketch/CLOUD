@@ -739,3 +739,16 @@ button.share-public-row { cursor: pointer; }
 	.tree-count { display: none; }
 	.file-link span.file-badges .tag-chip { display: none; }
 }
+
+/* --- Mot de passe oublié ------------------------------------------------------------------- */
+a.link-button { color: inherit; box-sizing: border-box; }
+.reset-msg { display: flex; flex-direction: column; align-items: center; }
+.reset-icon { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: 12px; border-radius: 50%; background: var(--primary-light); color: var(--primary-light-text); }
+.reset-back { margin-top: 6px; }
+.reset-wait { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 12px; font-weight: 600; }
+.reset-spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: reset-spin 0.9s linear infinite; }
+@keyframes reset-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .reset-spinner { animation: none; } }
+.reset-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.reset-by { font-size: 12px; }
+.reset-link { width: 100%; margin-bottom: 12px; }
